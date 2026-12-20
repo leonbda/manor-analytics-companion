@@ -169,7 +169,9 @@
           "A metric with multiple active towns should have only one alert row");
         pinElapsed = 250;
         refreshTable();
-        check(getComputedStyle(get(newPinLabel)).animationDelay === "-0.25s",
+        const refreshed = getComputedStyle(get(newPinLabel));
+        check(refreshed.getPropertyValue("--pin-animation-delay").trim() === "-250ms" &&
+          (reducedMotion.matches ? refreshed.animationName === "none" : refreshed.animationDelay === "-0.25s"),
           "Refreshing the table should continue the flash without restarting it");
       } finally {
         if (originalClock) Object.defineProperty(performance, "now", originalClock);
