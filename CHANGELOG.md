@@ -1,6 +1,8 @@
-# 0.1.0-beta.1 · Public prerelease
+# 0.1.0-beta.2
 
-Local dashboard, region comparisons, production history, building alerts and diagnostics. The exporter now reads mine worker task queues and omits ambiguous assignments.
+The sidebar now contains only Overview and Building map. Removed the static Tools example. Live production history and building alerts are unchanged.
+
+## Compatibility and limitations
 
 | Environment | Evidence |
 | --- | --- |

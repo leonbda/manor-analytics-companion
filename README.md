@@ -2,7 +2,7 @@
 
 A local Windows dashboard for Manor Lords. Compare stocks across towns, inspect building alerts and follow production over time. You make all changes in the game. This independent project is unaffiliated with the game’s developers or publisher.
 
-**0.1.0-beta.1 for Windows** · [Download the beta](https://github.com/leonbda/manor-analytics-companion/releases/tag/v0.1.0-beta.1)
+**0.1.0-beta.2 for Windows** · [Download the beta](https://github.com/leonbda/manor-analytics-companion/releases/tag/v0.1.0-beta.2)
 
 Single-player only. The optional live integration loads Lua through UE4SS inside the game and reads local saves. Publisher permission for this method has not been confirmed. Check applicable game and platform terms before use. No game files, saves or UE4SS binaries are included.
 

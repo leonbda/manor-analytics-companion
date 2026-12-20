@@ -108,27 +108,7 @@
       document.documentElement.dataset.liveFixture="pass";
       return;
     }
-    if (location.hash==="#chains") {
-      views[2].click();
-      const chains=document.querySelector("#chains");
-      check(!chains.hidden && locator.hidden && document.querySelector("main").hidden,"Chains view");
-      const destination=[...chains.querySelectorAll("g")].find(g=>g.textContent.includes("Millbank"));
-      const mines=[...chains.querySelectorAll("g.mine-branch")];
-      check(mines.length===3 && mines.every(m=>!m.getClientRects().length),"Mines initially hidden");
-      destination.dispatchEvent(new MouseEvent("click",{bubbles:true}));
-      check(chains.querySelector("#flow-note").textContent.includes("Three salt mines"),"Mine details");
-      check(mines.every(m=>m.getBoundingClientRect().right<=innerWidth && m.getClientRects().length),"Visible mines");
-      mines[1].dispatchEvent(new MouseEvent("click",{bubbles:true}));
-      check(chains.querySelector("#flow-note").textContent.includes("90"),"Second mine durability");
-      destination.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter"}));
-      check(mines.every(m=>!m.getClientRects().length),"Collapse mines");
-      destination.dispatchEvent(new MouseEvent("click",{bubbles:true}));
-      views[1].click();
-      check(chains.hidden && !locator.hidden,"Return to map");
-      views[2].click();
-      document.documentElement.dataset.liveFixture="pass";
-      return;
-    }
+    check(views.length===2 && views[0].title==="Overview" && views[1].title==="Building map","Public navigation should contain only overview and map");
     if (location.hash==="#choices" || location.hash==="#choice-map") {
       respond([a,{...b,settled:true}],[],[]);
       await poll();

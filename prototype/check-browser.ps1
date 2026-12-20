@@ -75,7 +75,7 @@ $wealth = Join-Path $output 'wealth-all-time.png'
 $wealthShort = Join-Path $output 'wealth-three-years.png'
 $multiyear = Join-Path $output 'resource-all-time.png'
 foreach ($test in @(@('switch','1440,900'), @('locator','1280,800'), @('buildings-stock','1707,900'), @('buildings-pit','1440,900'), @('workshop', '1178,888'), @('workshop-light', '920,740'), @('workshop-five', '1178,800'),
-    @('chains','1280,900'), @('production-mine','1178,888'), @('production-alert','920,740'), @('collapse-detail','920,740'), @('production-mill','920,740'), @('production-sawpit','1440,900'))) {
+    @('production-mine','1178,888'), @('production-alert','920,740'), @('collapse-detail','920,740'), @('production-mill','920,740'), @('production-sawpit','1440,900'))) {
     $uri = "$liveFixtureUri#$($test[0])"
     $result = Invoke-Chromium ($test[0] + '-fixture') $uri '--dump-dom' $test[1]
     if (!(Select-String -LiteralPath $result -Pattern 'data-live-fixture="pass"')) {

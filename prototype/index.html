@@ -343,21 +343,6 @@
     #rail [aria-pressed=true] { color:var(--accent); background:var(--alert); }
     #rail svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; }
     #locator { margin:16px 2vw; }
-    #chains { margin:24px auto; width:94%; max-width:1420px; }
-    #chains h1 { font: bold 30px Georgia,serif; margin:6px 0; }
-    #chains small { color:var(--accent); letter-spacing:1.5px; font-weight:600; }
-    #chains p { color:var(--muted); margin:8px 0 16px; }
-    .flow-scroll { overflow:auto; }
-    #flow.expanded { min-width:1140px; }
-    #flow:not(.expanded) .mine-branch { display:none; }
-    #flow { display:block; width:100%; min-width:990px; font-size:16px; fill:var(--ink); }
-    #flow .caption { fill:var(--muted); font-size:14px; }
-    #flow g { cursor:pointer; }
-    #flow g rect { fill:var(--surface); stroke:var(--line); }
-    #flow g:hover rect, #flow g:focus rect, #flow g[aria-pressed=true] rect { stroke:var(--accent); stroke-width:2; fill:var(--hover); }
-    #flow g:focus { outline:none; }
-    #flow-note { line-height:1.6; }
-    #flow-note strong { color:var(--accent); margin-right:12px; }
     .map-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-block:12px; }
     #map-town { display:flex; flex-wrap:wrap; gap:4px; flex:1 1 420px; min-width:0; }
     #map-town button { font:600 1rem Georgia,serif; padding:10px 13px; overflow-wrap:anywhere;
@@ -437,7 +422,6 @@
   <nav id="rail" aria-label="Views">
     <button title="Overview" aria-label="Overview" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button>
     <button title="Building map" aria-label="Building map" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg></button>
-    <button title="Production Chains" aria-label="Production Chains" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 6v12M21 2v7m0 6v7M3 10C14 10 10 5 21 5M3 14c11 0 7 5 18 5"/></svg></button>
   </nav>
   <header>
     <div class="brand"><span class="brand-mark" aria-hidden="true">❖</span>ManorAnalytics</div>
@@ -466,16 +450,6 @@
       <button class="control" id="add-region" type="button">Add demo region</button>
     </div>
   </header>
-  <section id="chains" hidden aria-label="Production Chains">
-    <small>PRODUCTION CHAINS · FIXED SAMPLE</small>
-    <h1>Tools · Oakford</h1>
-    <p>Synthetic example · Year 1 · Independent of the live game</p>
-    <div class="flow-scroll">
-      <svg id="flow" viewBox="0 0 1120 420" aria-label="Tools production and distribution. Select a node for details."></svg>
-    </div>
-    <div id="flow-note" aria-live="polite"></div>
-    <p>Select Millbank to show possible tool consumers. Band width shows units. Faded bands show inferred inputs. Dashed lines indicate possible use.</p>
-  </section>
   <section id="locator" hidden aria-label="Building locator">
     <div class="map-bar"><div id="map-town" role="group" aria-label="Map region"></div>
       <button class="control" id="prev-site" aria-label="Previous match">‹</button>
@@ -2196,69 +2170,6 @@
     const plot = locator.querySelector("#plot");
     const querySite = locator.querySelector("#map-query");
     const views = document.querySelectorAll("#rail button");
-    // Synthetic annual flow. Each band is two SVG units per item.
-    function renderToolsSample() {
-      const svg = document.querySelector("#flow");
-      const note = document.querySelector("#flow-note");
-      const nodes = [
-        [16,138,145,108,"Iron Ore","48 consumed","Oakford imported 50 ore and mined 0. Net stock change +2. The recipe links ore to the Bloomery."],
-        [16,319,145,58,"Slab stock","12 drawn","Oakford used 60 slabs and produced 48. The difference is inferred from the regional balance."],
-        [242,138,146,148,"Iron Slab","48 + 12 stock","The Bloomery produced 48 slabs. Regional consumption was 60. The save does not identify which building consumed each slab."],
-        [466,138,136,148,"Tools","60 produced","The Smithy produced 60 tools. Oakford used 15 locally, exported 30 and added 15 to stock."],
-        [720,53,151,58,"Local use","15 consumed","Oakford has two clay mines with tool maintenance records. Their individual consumption is unknown."],
-        [720,175,151,74,"Trading Post","30 exported","Recorded regional sales from Oakford. The trade log does not identify a specific trading post."],
-        [720,319,151,58,"Tool stock","+15 stored","Oakford’s recorded tool stock rose from 40 to 55."],
-        [943,109,161,58,"Millbank","14 imported","16 tools consumed regionally. Three salt mines could use tools. Their remaining tool durability was 140, 90 and 110. Individual usage is unknown."],
-        [943,202,161,58,"Westmere","10 imported","11 tools consumed regionally. No individual recipient was identified."],
-        [943,295,161,58,"Haven","6 imported","8 tools consumed regionally. No individual recipient was identified."],
-        ...[140,90,110].map((durability,i)=>[1190,34+i*75,168,58,
-          "Salt mine "+(i+1),"Tool durability · "+durability,
-          "Millbank · Salt. Remaining tool durability is "+durability+". The number of tools consumed here is unknown."])
-      ];
-      const bands = [
-        [0,192,2,192,48],[1,348,2,252,12],[2,212,3,200,60],
-        [3,155,4,82,15],[3,200,5,212,30],[3,245,6,348,15],
-        [5,196,7,138,14],[5,220,8,231,10],[5,236,9,324,6]
-      ];
-      const labels = [[16,118,"External import · 50"],[242,118,"Bloomery"],[466,118,"Smithy"],[943,89,"Destinations"]];
-      svg.innerHTML = labels.map(([x,y,title])=>`<text class="caption" x="${x}" y="${y}">${title}</text>`).join("") +
-        bands.map(([a,y,b,z,value])=>{
-          const x=nodes[a][0]+nodes[a][2], end=nodes[b][0], mid=(x+end)/2;
-          const color=b<=3 ? "#91acb9" : b===6 ? "#dbaa54" : b===4 ? "#b894c9" : "#49bfa9";
-          return `<path d="M${x} ${y} C${mid} ${y} ${mid} ${z} ${end} ${z}" fill="none" stroke="${color}" stroke-width="${2*value}" opacity="${b<=3?.32:.78}"/>`;
-        }).join("") +
-        '<text class="mine-branch caption" x="1190" y="22">Possible consumers</text>' +
-        nodes.slice(10).map(([,y])=>
-          `<path class="mine-branch" d="M1104 138 C1147 138 1147 ${y+29} 1190 ${y+29}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 5"/>`).join("") +
-        nodes.map(([x,y,w,h,title,total],i)=>
-          `<g class="${i>=10?'mine-branch':''}" role="button" tabindex="0" transform="translate(${x} ${y})"><rect width="${w}" height="${h}" rx="7"/>
-          ${i===7?'<text x="135" y="35" aria-hidden="true" fill="var(--accent)" font-size="21">+</text>':''}
-          <text x="14" y="${h/2-3}" font-weight="600">${title}</text>
-          <text class="caption" x="14" y="${h/2+17}">${total}</text></g>`).join("");
-      const buttons = svg.querySelectorAll("g");
-      const destination=buttons[7];
-      destination.setAttribute("aria-expanded","false");
-      buttons.forEach((g,i)=>{
-        g.onclick=()=>{
-          if (g===destination) {
-            const expanded=svg.classList.toggle("expanded");
-            svg.setAttribute("viewBox",expanded?"0 0 1374 420":"0 0 1120 420");
-            destination.setAttribute("aria-expanded",String(expanded));
-            destination.querySelector("text").textContent=expanded?"−":"+";
-            svg.parentElement.scrollLeft=svg.parentElement.scrollWidth;
-          }
-          buttons.forEach(el=>el.setAttribute("aria-pressed",String(g===el)));
-          const title=document.createElement("strong");
-          title.textContent=nodes[i][4];
-          note.replaceChildren(title,nodes[i][6]);
-        };
-        g.onkeydown=e=>{
-          if (e.key==="Enter" || e.key===" ") { e.preventDefault(); g.onclick(); }
-        };
-      });
-      buttons[3].onclick();
-    }
-    renderToolsSample();
     let sites = [], siteKey = "", selectedLocation, previewType, zoom = 1, dx = 0, dy = 0;
     const selectedTypes = new Set(), counts = new Map();
     const typeList = locator.querySelector("#map-types");
@@ -2593,7 +2504,6 @@
     views.forEach((button,i)=>button.onclick=()=>{
       document.querySelector("main").hidden = !!i;
       locator.hidden = i!==1;
-      document.querySelector("#chains").hidden = i!==2;
       views.forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
       window.scrollTo(0,0);
       stopMapPan();
