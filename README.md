@@ -6,7 +6,7 @@ A local Windows dashboard for Manor Lords. Compare stocks across towns, inspect 
 
 Single-player only. The optional live integration loads Lua through UE4SS inside the game and reads local saves. Publisher permission for this method has not been confirmed. Check applicable game and platform terms before use. No game files, saves or UE4SS binaries are included.
 
-![Synthetic dashboard overview](docs/overview.png)
+![Atlantis save with resources and buildings across four settlements](docs/overview.png)
 
 ## Try the dashboard
 
