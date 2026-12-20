@@ -147,6 +147,7 @@
       thresholds(15, "");
       check(cell("animalFeed", 1, "search").hasAttribute("data-alert"), "Town-specific alert should save from search");
       // A fast CI render can finish within one clock tick.
+      const newPinLabel = '[data-section="pinned"] [data-metric="animalFeed"] .metric-label[data-new-pin]';
       const pinClock = performance.now();
       const originalClock = Object.getOwnPropertyDescriptor(performance, "now");
       let pinElapsed = 0;
@@ -159,7 +160,6 @@
         const pinnedFeed = get('[data-section="pinned"] [data-pin="animalFeed"]');
         check(pinnedFeed?.getAttribute("aria-pressed") === "true" && document.activeElement === pinnedFeed && !row("animalFeed"),
           "The new pin should receive focus in Pinned metrics and keep Materials collapsed");
-        const newPinLabel = '[data-section="pinned"] [data-metric="animalFeed"] .metric-label[data-new-pin]';
         check(get(newPinLabel) && document.querySelectorAll(".metric-label[data-new-pin]").length === 1,
           "Only the new favorite's name should flash");
         check(getComputedStyle(get(newPinLabel)).animationName === (reducedMotion.matches ? "none" : "number-update"),
