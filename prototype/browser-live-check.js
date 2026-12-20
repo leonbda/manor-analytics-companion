@@ -789,7 +789,8 @@
     await poll();
     check(towns().join() === "Oakford,Millbank,Redhill", "Stock or becoming settled should reveal a region");
     check(changed().map(cell => cell.dataset.metric).join() === "planks,construction", "Changed stock and its category total should highlight");
-    check(liveDot.getAnimations().some(animation => animation !== pulse), "Fresh snapshot should pulse");
+    check(reducedMotion.matches ? liveDot.getAnimations().length === 0 : liveDot.getAnimations().some(animation => animation !== pulse),
+      "Fresh snapshots should pulse only when motion is enabled");
     if (location.hash === "#food") {
       filter("smoked fish");
     } else if (location.hash !== "#review") {
