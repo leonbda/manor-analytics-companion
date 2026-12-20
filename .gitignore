@@ -1,0 +1,8 @@
+/.work/
+/dashboard/node_modules/
+*.sav
+*.sqlite*
+*.zip
+*.log
+.env*
+manor-analytics.json

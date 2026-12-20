@@ -1,0 +1,18 @@
+{
+  "name": "manor-analytics-dashboard",
+  "private": true,
+  "scripts": {
+    "test:regression": "node ../tests/regression.mjs",
+    "test": "node --test *.test.mjs",
+    "diagnose": "node compatibility/report.mjs",
+    "test:choice": "node --test choice.test.mjs && cd .. && node tests/choice-browser.mjs",
+    "test:timber": "node --test timber.test.mjs",
+    "test:timber-browser": "cd .. && node tests/timber-browser.mjs"
+  },
+  "dependencies": {
+    "ooz-wasm": "2.0.0"
+  },
+  "devDependencies": {
+    "fengari-node-cli": "0.1.0"
+  }
+}

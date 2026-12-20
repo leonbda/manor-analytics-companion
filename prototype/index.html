@@ -1,0 +1,2881 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ManorAnalytics · Region overview</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101e1c; --surface: #172824; --ink: #f0eadc; --muted: #b7c8b7;
+      --line: #39514b; --hover: #213630; --accent: #f4c76d; --alert: #473b25;
+      --button-ink: #211a0d; --danger: #ffc0ad; --positive: #b6d59f;
+      font: 16px "Segoe UI", sans-serif;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f8f5eb; --surface: #fffaf0; --ink: #172e26; --muted: #526457;
+      --line: #d3ccba; --hover: #ece9dc; --accent: #825709; --alert: #fae5b7;
+      --button-ink: #fff9ec; --danger: #9c3620; --positive: #386530;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--bg); }
+    button, input { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    header {
+      padding: 18px clamp(18px, 3vw, 52px); display: flex; flex-wrap: wrap;
+      gap: 12px; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--line); background: var(--surface);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font: bold 1.65rem Georgia, serif; }
+    .brand-mark { color: var(--accent); font-size: 1.35rem; }
+    .controls, .form-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge { color: var(--muted); font-size: .85rem; padding: 0 7px; }
+    .badge[data-state="Live"] { color: var(--ink); }
+    .live-dot { display: none; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #68ba83; }
+    .badge[data-state="Live"] .live-dot { display: inline-block; vertical-align: 1px; }
+    .control, .primary {
+      padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+      background: transparent; font-size: .9rem;
+    }
+    .control:hover { background: var(--hover); }
+    header .control { height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    #stock-mode { font-family: inherit; color: inherit; background-color: var(--surface); cursor: pointer; }
+    #stock-mode:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    header .icon { width: 36px; padding: 0; }
+    header svg { width: 20px; height: 20px; fill: currentColor; }
+    .sound-tools { display: flex; }
+    #sound { border-radius: 8px 0 0 8px; }
+    #sound[aria-pressed="true"] { color: var(--positive); }
+    #test-sound { border-radius: 0 8px 8px 0; border-left: 0; }
+    #test-sound:active { color: var(--accent); }
+    @media (max-width: 760px) {
+      header .badge { width: 100%; padding: 0; }
+      #stock-mode { flex: 1 0 100%; }
+    }
+    .primary { color: var(--button-ink); background: var(--accent); border-color: var(--accent); font-weight: 650; }
+    main { padding: clamp(12px, 1.6vw, 24px) clamp(18px, 3vw, 52px); max-width: 1900px; margin: auto; }
+    .search input { width: 100%; background: var(--bg); padding: 7px 10px; }
+    .no-results td { color: var(--muted); text-align: left; padding: 10px 12px; }
+    .scope { margin: 0; color: var(--muted); }
+    .board { margin: 0 0 20px; }
+    @media (max-width: 760px) {
+      .board { overflow-x: auto; }
+    }
+    table { --heading-height: 52px; border-collapse: separate; border-spacing: 0; width: max-content; }
+    th, td { padding: 0 4px; text-align: center; border-bottom: 1px solid var(--line); }
+    thead th { font-weight: 600; }
+    thead th { position: sticky; top: 0; z-index: 3; background: var(--surface); height: var(--heading-height); }
+    .town { min-width: 132px; text-align: left; font: bold 1.15rem Georgia, serif; padding: 0 12px; }
+    .unsettled { display: block; color: var(--muted); font: .7rem "Segoe UI", sans-serif; margin-top: 2px; }
+    .pin-column { position: sticky; left: 0; z-index: 1; background: var(--bg); width: 52px; min-width: 52px; }
+    .metric-column { position: sticky; left: 52px; z-index: 1; background: var(--bg); width: 226px; min-width: 226px; text-align: left; }
+    thead .search { left: 0; z-index: 4; width: 278px; padding: 5px 8px; }
+    .group th { text-align: left; padding: 8px 10px 6px; color: var(--muted); font: 1.15rem Georgia, serif; background: var(--surface); }
+    .group:first-child th { padding-top: 9px; }
+    .active-alerts { background: var(--bg); }
+    .active-alerts .group th { color: var(--accent); }
+    .mine-alert .metric-column { padding-left: 40px; }
+    .mine-dismiss { font-size: .85rem; }
+    @media (min-width: 761px) {
+      .active-alerts[data-sticky] { position: sticky; top: var(--heading-height); z-index: 2; }
+    }
+    .pin, .metric, .expand, .value {
+      display: block; width: 100%; white-space: nowrap; border: 1px solid transparent;
+      background: transparent; border-radius: 8px; min-height: 32px; padding: 4px 8px;
+    }
+    .metric { display: flex; align-items: center; min-width: 0; padding-inline: 3px; white-space: normal; overflow-wrap: anywhere; color: var(--ink); text-align: left; font-size: .94rem; }
+    .pin, .expand { color: var(--muted); }
+    .pin[aria-pressed="true"], .expand[aria-expanded="true"] { color: var(--accent); }
+    .metric-line { display: flex; align-items: center; }
+    .expand, .chevron-space { width: 32px; flex: 0 0 32px; }
+    .child .metric { padding-left: 21px; color: var(--muted); }
+    .metric-note { padding: 8px 12px 8px 97px; color: var(--muted); font-size: .9rem; }
+    .value-note { display: block; color: var(--muted); font-size: .75rem; white-space: normal; }
+    .value { text-align: left; font-size: 1.08rem; font-variant-numeric: tabular-nums; }
+    tbody td, tbody th { height: 36px; }
+    .pin:hover, .metric:hover, .expand:hover, .value:hover { background: var(--hover); }
+    .value[data-alert], #buildings .issue {
+      color: var(--accent); background: var(--alert); border: 1px solid var(--accent);
+      border-radius: 8px; min-height: 32px;
+    }
+    .number, .metric-label { border-radius: 4px; }
+    .value[data-changed] .number { animation: number-update 900ms ease-out; }
+    .metric-label[data-new-pin] { animation: number-update 900ms ease-out var(--pin-animation-delay); }
+    @keyframes number-update {
+      0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); background: color-mix(in srgb, var(--accent) 25%, transparent); }
+      100% { box-shadow: 0 0 0 5px transparent; background: transparent; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .value[data-changed] .number, .metric-label[data-new-pin] { animation: none; }
+    }
+    .thresholds { color: var(--muted); font-size: .73rem; margin-left: .35em; }
+    .indicator { color: var(--accent); font-size: .7rem; margin-left: .35em; vertical-align: middle; }
+    #diagnostics, #editor, #workshop {
+      padding: clamp(18px, 3vw, 34px); border: 1px solid var(--line);
+      background: var(--surface); color: var(--ink);
+      border-radius: 16px; width: min(780px, calc(100vw - 32px));
+      max-height: calc(100dvh - 32px); box-shadow: 0 22px 70px #0004;
+    }
+    #diagnostics { width:min(660px,calc(100vw - 24px)); overscroll-behavior:contain; }
+    #diagnostics h2 { margin:0; font:1.55rem Georgia,serif; }
+    #diagnostics .diag-head { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    #diag-state { margin:20px 0 6px; color:var(--accent); font-weight:bold; }
+    #diag-meta, #diag-note, #diag-feedback { color:var(--muted); font-size:.86rem; line-height:1.55; }
+    #diag-meta { margin:0 0 16px; }
+    #diag-counts { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+    #diag-counts div { border:1px solid var(--line); padding:10px; border-radius:8px; font-size:.85rem; }
+    #diag-counts strong { display:block; font-size:1.45rem; font-variant-numeric:tabular-nums; }
+    #diag-issues { max-height:24vh; overflow:auto; margin:12px 0; }
+    #diag-issues article { padding:10px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+    #diag-issues small { display:block; margin-top:5px; color:var(--muted); }
+    #diagnostics summary { cursor:pointer; padding:6px 0; }
+    #diag-preview { display:block; width:100%; min-height:130px; padding:10px; resize:vertical;
+      background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:6px; font: .8rem/1.5 monospace; }
+    #diag-feedback { margin:8px 0 0; }
+    #diag-launch[data-warning] { color:var(--accent); }
+    #diagnostics::backdrop, #editor::backdrop, #workshop::backdrop { background: #101e1c99; }
+    #workshop { --teal:#78d5ce; width:min(1160px, 96vw); padding:0; font-variant-numeric:tabular-nums; overscroll-behavior:contain; }
+    :root[data-theme="light"] #workshop { --teal:#006963; }
+    #workshop[open] { display:flex; flex-direction:column; }
+    #workshop .shop-top { padding:14px 20px 10px; border-bottom:1px solid var(--line);
+      display:grid; grid-template-columns:1fr minmax(485px,50%) auto; gap:0 16px; align-items:start; }
+    #shop-close { grid-area:1/3; }
+    #shop-controls { grid-column:1; }
+    #shop-summary { grid-area:1/2/3/3; align-self:center; max-height:26dvh; overflow:auto; }
+    #shop-summary:empty { display:none; }
+    #workshop .output-count { color:var(--ink); font-weight:650; }
+    #workshop .shop-inputs td:last-child { color:var(--muted); }
+    #workshop .shop-inputs td[rowspan] { vertical-align:middle; }
+    #workshop .shop-inputs th:last-child { cursor:help; }
+    #workshop .history { margin:9px 0 0; }
+    .recipe-name { display:inline-flex; gap:6px; align-items:center; }
+    #workshop i { background:var(--swatch); width:10px; height:10px; border-radius:2px; flex:none; }
+    #shop-list { overflow:auto; padding:0 20px; background:var(--bg); }
+    #shop-list article {
+      display:grid; grid-template-columns:174px minmax(0,1.1fr) minmax(370px,1fr);
+      align-items:center; gap:20px; padding:12px 0; border-bottom:1px solid var(--line);
+    }
+    #shop-list h3 { margin:0 0 3px; font:1.2rem Georgia,serif; color:var(--ink); }
+    .shop-info { display:flex; flex-direction:column; gap:4px; }
+    .shop-info strong { font-weight:600; color:var(--ink); margin-top:3px; }
+    .mine-panel { grid-column:1/-1; background:var(--surface); border:1px solid var(--line); border-radius:8px;
+      padding:10px 14px; font-size:.84rem; line-height:1.55; overflow-wrap:anywhere; }
+    .mine-panel.current { border-color:var(--accent); }
+    .mine-panel summary { cursor:pointer; color:var(--teal); }
+    .mine-panel strong { color:var(--ink); }
+    .mine-panel div { display:flex; flex-wrap:wrap; gap:0 16px; margin-top:5px; }
+    .mine-panel ol { margin:5px 0; padding:0; list-style:none; max-height:160px; overflow:auto; }
+    .mine-panel time { display:inline-block; min-width:105px; color:var(--muted); }
+    #buildings .open-shop .idle small { text-decoration:underline; text-underline-offset:3px; }
+    .shop-info, #shop-caption, .bar-labels, .bar-readout, #workshop table { color:var(--muted); font-size:.84rem; }
+    #workshop table { width:100%; align-self:start; border-collapse:collapse; }
+    #workshop td, #workshop th { height:auto; position:static; background:none; padding:5px 4px; text-align:right; }
+    #workshop td { color:var(--ink); vertical-align:top; }
+    #workshop th:nth-child(-n+2), #workshop td:first-child, #workshop td.input-name { text-align:left; }
+    #workshop small { display:block; font-size:.78rem; color:var(--muted); }
+    #workshop .missing { color:var(--danger); }
+    #workshop .limited { color:var(--accent); }
+    .shop-chart { min-width:0; padding-left:25px; }
+    .bar-readout { display:block; min-height:22px; }
+    .shop-plot { display:flex; height:clamp(54px,calc(25dvh - 112px),76px); position:relative; border-block:1px solid var(--line);
+      background:linear-gradient(transparent 49%,var(--line) 49%,var(--line) 50%,transparent 50%); }
+    .shop-plot::before,.shop-plot::after { position:absolute; right:calc(100% + 6px); color:var(--muted); font-size:.75rem; }
+    .shop-plot::before { content:attr(data-scale); top:-8px; }
+    .shop-plot::after { content:"0"; bottom:-6px; }
+    .shop-bar { border:0; padding:0; flex:1; min-width:0; display:flex; flex-direction:column-reverse; align-items:center; background:none; }
+    .shop-bar span { width:78%; max-width:32px; pointer-events:none; }
+    .shop-bar.unknown { background:repeating-linear-gradient(135deg, transparent 0 5px, var(--line) 5px 6px); }
+    .shop-bar.selected { background:var(--hover); outline:1px solid var(--accent); }
+    .bar-labels { display:flex; justify-content:space-between; margin-top:5px; font-size:.73rem; }
+    #buildings .open-shop { background:none; border:0; padding:2px 0; text-align:left; max-width:100%; border-radius:4px; }
+    #buildings .open-shop:hover { background:var(--hover); color:var(--accent); }
+    #buildings .shop-count { min-width:34px; text-decoration:underline dotted var(--muted); text-underline-offset:4px; }
+    #buildings .open-shop .issue-list { align-items:center; }
+    @media(max-width:1050px) {
+      #shop-list article { grid-template-columns:174px minmax(0,1fr) 350px; gap:12px; padding:8px 0; }
+      .shop-plot { height:64px; }
+      #workshop td, #workshop th { padding:4px 2px; }
+      #shop-list { padding:0 12px; }
+      #workshop .shop-top { padding:12px; grid-template-columns:1fr 415px auto; column-gap:10px; }
+      #workshop .history { gap:5px; }
+      #workshop .control { font-size:.8rem; padding:6px; }
+    }
+    @media(min-width:866px) and (max-height:740px) {
+      #shop-list article { padding:5px 0; }
+      #workshop .shop-top { padding-block:8px; }
+      #workshop .history { margin-top:5px; }
+      #workshop td, #workshop th { padding-block:2px; }
+      .shop-plot { height:54px; }
+      .shop-info { gap:2px; }
+    }
+    @media(max-width:865px) {
+      #workshop .shop-top { grid-template-columns:1fr auto; }
+      #shop-close { grid-area:1/2; }
+      #shop-summary { grid-area:3/1/4/3; margin-top:6px; }
+      #shop-controls { grid-column:1/-1; }
+      #shop-list article { grid-template-columns:155px minmax(0,1fr); }
+      .shop-inputs { grid-column:1/-1; overflow:auto; }
+    }
+    @media(max-width:550px) {
+      #shop-list article { grid-template-columns:minmax(0,1fr); }
+      .shop-info { flex-direction:row; flex-wrap:wrap; gap:5px 12px; align-items:baseline; }
+    }
+    #editor:has(#region-picker:not([hidden])) { width: min(900px, calc(100vw - 32px)); }
+    #region-picker {
+      margin-top: 22px; padding: 18px; text-align: center;
+      border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+    }
+    #region-picker h3 { margin: 0 0 14px; font: normal 1.25rem Georgia, serif; }
+    #region-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    #region-links button {
+      background: var(--surface); color: var(--accent); font-size: 1rem; font-weight: 600;
+      display: flex; align-items: center; justify-content: center; gap: 9px;
+      padding: 11px 16px; overflow-wrap: anywhere;
+    }
+    #region-links button:hover { border-color: var(--accent); background: var(--hover); }
+    #region-links svg { flex: none; }
+    #editor[data-chart] { width: min(1120px, calc(100vw - 32px)); }
+    .editor-top { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+    h2 { margin: 0 0 5px; font: normal clamp(1.55rem, 3vw, 2rem) Georgia, serif; }
+    form { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; border-top: 1px solid var(--line); padding-top: 22px; margin-top: 22px; }
+    label { color: var(--muted); font-size: .85rem; display: grid; gap: 5px; }
+    input {
+      width: 9.5rem; border: 1px solid var(--line); border-radius: 7px; padding: 7px 9px;
+      color: var(--ink); background: var(--bg);
+    }
+    #message { color: var(--danger); flex-basis: 100%; margin: 0; }
+    #message:empty { display: none; }
+    .history { margin-top: 20px; }
+    .history .control { padding: 6px 10px; }
+    .history [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--alert); }
+    .history-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 16px; border-bottom: 1px solid var(--line); }
+    .history-summary div { padding: 0 12px 12px; border-left: 1px solid var(--line); }
+    .history-summary div:first-child { border-left: 0; padding-left: 0; }
+    .history-summary dt, .history-detail, .history-source { color: var(--muted); font-size: .82rem; }
+    .history-summary dd { margin: 3px 0 0; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+    .history-summary .positive { color: var(--positive); }
+    .history-summary .negative { color: var(--danger); }
+    .history-detail { margin: 12px 0 8px; min-height: 1.25em; font-variant-numeric: tabular-nums; }
+    .history-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .history-source { margin: 0; }
+    .history-plot { --axis: 3.15rem; display: grid; grid-template-columns: var(--axis) minmax(0, 1fr); }
+    .history-plot:not(:empty) { padding-top: 1.5rem; }
+    .history-axis, .history-graph { position: relative; height: clamp(135px, 30dvh, 255px); }
+    .history-axis span { position: absolute; right: 8px; transform: translateY(50%); font-size: .72rem; color: var(--muted); }
+    .history-line { position: absolute; inset-inline: 0; border-top: 1px solid var(--line); pointer-events: none; }
+    .history-line.zero { border-color: var(--muted); }
+    .history-graph canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .history-point { position: absolute; inset-block: 0; width: var(--hit-width); left: var(--x); transform: translateX(-50%); border: 0; padding: 0; background: transparent; }
+    .history-point:hover, .history-point:focus-visible { background: color-mix(in srgb, var(--accent) 10%, transparent); outline: none; }
+    .history-point span { position: absolute; left: 50%; bottom: var(--y); transform: translate(-50%, 50%); width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+    .history-point:hover span, .history-point:focus-visible span { width: 10px; height: 10px; outline: 2px solid var(--surface); }
+    .history-point.missing span { display: none; }
+    .history-value { position: absolute; bottom: calc(var(--y) + 7px); pointer-events: none; white-space: nowrap; color: var(--accent); font-size: .75rem; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .history-labels { grid-column: 2; position: relative; height: 1.25rem; margin-top: 7px; color: var(--muted); font-size: .72rem; }
+    .history-labels span { position: absolute; white-space: nowrap; transform: translateX(-50%); }
+    .history-labels span:first-child { transform: none; }
+    .history-labels span:last-child:not(:first-child) { transform: translateX(-100%); }
+    @media (max-width: 960px) and (max-height: 800px) {
+      .history-axis, .history-graph { height: clamp(135px, 26dvh, 220px); }
+    }
+    @media (max-width: 520px) {
+      .history-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 8px; }
+      .history-summary div:nth-child(odd) { border-left: 0; padding-left: 0; }
+    }
+    main:has(#buildings:not([hidden])) { max-width: 2500px; display: grid; gap: 24px; align-items: start; }
+    #buildings { width: 100%; table-layout: fixed; font-variant-numeric: tabular-nums; }
+    #buildings .search { width: 192px; }
+    #buildings .town { min-width: 0; overflow-wrap: anywhere; padding: 0 7px; }
+    #buildings td, #buildings th[scope="row"] { text-align: left; padding: 4px 7px; }
+    #buildings th[scope="row"] { font-size: .94rem; padding-left: 12px; }
+    #buildings .group button { display: flex; width: 100%; gap: 9px; align-items: center; padding: 0; border: 0; background: transparent; }
+    #buildings .group button::before { content: "▸"; font-size: .85rem; }
+    #buildings .group button[aria-expanded="true"]::before { content: "▾"; }
+    #buildings .group button:hover { color: var(--accent); }
+    #buildings .crew { display: inline-block; font-size: .84rem; color: var(--muted); white-space: nowrap; }
+    #buildings .row-min {
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+      border-radius: 4px; padding: 2px 1px; margin-inline: -1px;
+    }
+    #buildings .empty { color: var(--danger); }
+    #buildings .animals { color: #78d5ce; }
+    :root[data-theme="light"] #buildings .animals { color: #006963; }
+    #buildings .crew .animals { font-size: max(.75rem, .94em); }
+    #buildings .animals.missing { font-weight: 700; }
+    #buildings .crew-key { margin-left: auto; font: .8rem "Segoe UI", sans-serif; }
+    #buildings .crew-key .animals { margin-left: 6px; }
+    #buildings .season { color: var(--muted); font-size: .73rem; }
+    #buildings .active-alerts td { padding-block: 2px; }
+    #buildings .issue-list { display: flex; flex-wrap: wrap; gap: 4px; }
+    #buildings .issue {
+      display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 5px;
+      padding: 3px 6px; max-width: 100%;
+    }
+    #buildings .issue .crew { color: inherit; font-size: .9rem; }
+    @media (min-width: 1380px) and (max-width: 1600px) {
+      #buildings .search { width: 182px; }
+      #buildings .search input { padding-inline: 8px; }
+      #buildings td { padding-inline: 3px; }
+      #buildings .issue { padding-inline: 3px; }
+      #buildings .issue .crew { font-size: .8rem; }
+    }
+    #buildings .zero { color: var(--muted); }
+
+    @media (min-width: 1380px) {
+      main:has(#buildings:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-inline: 2vw; }
+      main:has(#buildings:not([hidden])) #overview { width: 100%; table-layout: fixed; }
+      main:has(#buildings:not([hidden])) #overview .town { min-width: 0; overflow-wrap: anywhere; padding: 0 7px; }
+      main:has(#buildings:not([hidden])) #overview .value { white-space: normal; overflow-wrap: anywhere; padding-inline: 3px; }
+    }
+    @media (max-width: 760px) {
+      #buildings { min-width: var(--board-width); }
+      main:has(#buildings:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+    }
+    main[hidden] { display:none!important; }
+    body { padding-left:52px; }
+    #rail { position:fixed; inset:0 auto 0 0; width:52px; padding-top:16px; background:var(--surface);
+      border-right:1px solid var(--line); display:flex; flex-direction:column; align-items:center; gap:10px; z-index:12; }
+    #rail button { background:none; border:0; color:var(--muted); padding:9px; border-radius:9px; display:flex; }
+    #rail button:hover { background:var(--hover); }
+    #rail [aria-pressed=true] { color:var(--accent); background:var(--alert); }
+    #rail svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; }
+    #locator { margin:16px 2vw; }
+    #chains { margin:24px auto; width:94%; max-width:1420px; }
+    #chains h1 { font: bold 30px Georgia,serif; margin:6px 0; }
+    #chains small { color:var(--accent); letter-spacing:1.5px; font-weight:600; }
+    #chains p { color:var(--muted); margin:8px 0 16px; }
+    .flow-scroll { overflow:auto; }
+    #flow.expanded { min-width:1140px; }
+    #flow:not(.expanded) .mine-branch { display:none; }
+    #flow { display:block; width:100%; min-width:990px; font-size:16px; fill:var(--ink); }
+    #flow .caption { fill:var(--muted); font-size:14px; }
+    #flow g { cursor:pointer; }
+    #flow g rect { fill:var(--surface); stroke:var(--line); }
+    #flow g:hover rect, #flow g:focus rect, #flow g[aria-pressed=true] rect { stroke:var(--accent); stroke-width:2; fill:var(--hover); }
+    #flow g:focus { outline:none; }
+    #flow-note { line-height:1.6; }
+    #flow-note strong { color:var(--accent); margin-right:12px; }
+    .map-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-block:12px; }
+    #map-town { display:flex; flex-wrap:wrap; gap:4px; flex:1 1 420px; min-width:0; }
+    #map-town button { font:600 1rem Georgia,serif; padding:10px 13px; overflow-wrap:anywhere;
+      color:var(--muted); border:0; border-radius:7px; background:transparent; }
+    #map-town button:hover { background:var(--hover); }
+    #map-town [aria-pressed=true] { color:var(--accent); background:var(--alert); box-shadow:inset 0 -2px var(--accent); }
+    .map-bar small { color:var(--muted); }
+    .map-frame { position:relative; }
+    #map-panel { position:absolute; inset:12px auto auto 12px; z-index:6; width:min(264px,90%);
+      max-height:calc(100% - 24px); display:flex; flex-direction:column; padding:10px; gap:9px;
+      border:1px solid var(--line); border-radius:12px; background:color-mix(in srgb,var(--surface) 94%,transparent);
+      box-shadow:0 4px 18px #0002; }
+    #map-panel:has([aria-expanded=false]) { width:auto; }
+    #map-panel button { background:none; border:none; padding:5px; color:var(--accent); }
+    #map-toggle { display:flex; justify-content:space-between; gap:14px; font:600 1rem Georgia,serif; }
+    #map-toggle::after { content:"«"; }
+    #map-toggle[aria-expanded=false]::after { content:"»"; }
+    #map-toggle[aria-expanded=false] ~ * { display:none; }
+    #map-query { width:100%; }
+    #map-types { overflow:auto; overscroll-behavior:contain; font-size:.9rem; }
+    #map-types label { display:flex; align-items:center; gap:9px; padding:7px; cursor:pointer; border-radius:6px; }
+    #map-types input { width:16px; height:16px; margin:0; flex:none; accent-color:var(--accent); cursor:pointer; }
+    #map-types small { margin-left:auto; color:var(--muted); font-variant-numeric:tabular-nums; }
+    #map-types label:hover { background:var(--hover); }
+    #map-types label:has(:checked) { color:var(--accent); background:var(--alert); }
+    #map-panel #map-clear { border-top:1px solid var(--line); padding-top:10px; font-size:.9rem; }
+    #map-clear:disabled { color:var(--muted); cursor:default; }
+    .site.faded { opacity:.18; }
+    .site.faded span { display:none; }
+    #plot { position:relative; height:max(360px,calc(100dvh - 235px)); overflow:hidden; border-radius:14px;
+      border:1px solid var(--line); touch-action:none; cursor:grab; user-select:none;
+      background:linear-gradient(90deg,#9fbfa512 1px,transparent 1px) 50% 50%/48px 48px,
+        linear-gradient(#9fbfa512 1px,transparent 1px) 50% 50%/48px 48px,radial-gradient(ellipse,var(--hover),var(--bg)); }
+    #plot:active { cursor:grabbing; }
+    .map-geometry { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+    .map-geometry path { stroke-linejoin:round; stroke-linecap:round; vector-effect:non-scaling-stroke; }
+    .streets { fill:none; stroke:#c9ad83; opacity:.64; }
+    .parcels { fill:#96bea2; fill-opacity:.12; stroke:#acd1be; stroke-opacity:.58; }
+    .parcels.garden { fill:#a9c969; fill-opacity:.23; }
+    .parcels.orchard { fill:#54bb96; fill-opacity:.25; }
+    .parcels.field { fill:#c1ab68; fill-opacity:.13; stroke:#b6a872; }
+    .plan-shell { fill:var(--surface); stroke:var(--ink); }
+    .plan-craft { fill:var(--surface); stroke:#63bca9; }
+    .plan-lines { fill:none; stroke:var(--muted); opacity:.8; }
+    .plan-focus { fill:var(--surface); stroke:#e3a937; }
+    .site.drawn:not(.match,:hover,:focus-visible) { background:transparent; border-color:transparent; }
+    #plot.no-labels .site:not(.match,:hover,:focus-visible) span,
+    #plot.no-labels .site:not(.match) i { display:none; }
+    .parcels.focused { fill:var(--accent); fill-opacity:.36; stroke:var(--accent); stroke-opacity:1; stroke-width:2; }
+    :root[data-theme="light"] .streets { stroke:#967344; }
+    :root[data-theme="light"] .parcels:not(.focused) { stroke:#46695c; }
+    #map-layers { display:grid; grid-template-columns:1fr 1fr; gap:9px; padding:3px 7px 10px; border-bottom:1px solid var(--line); }
+    #map-layers label { display:flex; gap:7px; align-items:center; cursor:pointer; }
+    #map-layers input { width:16px; height:16px; margin:0; padding:0; accent-color:var(--accent); cursor:pointer; }
+    .site { position:absolute; transform:translate(-50%,-50%); padding:0; border:2px solid var(--bg);
+      width:13px; height:13px; background:var(--muted); border-radius:3px; }
+    .site.craft { border-radius:50%; }
+    .site.match { background:#ffcb60; z-index:2; width:17px; height:17px; box-shadow:0 0 0 2px #dca539,0 0 0 10px #e8ad382e; }
+    .site.picked { z-index:3; }
+    .site span { position:absolute; left:50%; bottom:calc(100% + 9px); transform:translateX(-50%);
+      white-space:nowrap; color:var(--muted); font-size:13px; background:var(--bg); padding:3px 7px; border-radius:5px; }
+    .site.match span { color:var(--button-ink); background:var(--accent); font-weight:650; font-size:15px; }
+    .site span { pointer-events:none; }
+    .site i { pointer-events:none; position:absolute; left:50%; top:50%; height:1px;
+      background:var(--muted); opacity:.55; transform-origin:left; }
+    .site:hover span,.site:focus-visible span { background:var(--surface); color:var(--ink); }
+    .site.match:hover span,.site.match:focus-visible span { background:var(--accent); color:var(--button-ink); }
+    .site:hover,.site:focus-visible { z-index:5; outline:2px solid var(--accent); }
+    .site:hover span,.site:focus-visible span { visibility:visible!important; }
+    #map-info { color:var(--accent); font-weight:600; }
+    .choice-count { color:inherit; font:inherit; background:none; border:none; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+    #map-tools { margin-left:auto; display:flex; gap:5px; }
+    #map-tools button { min-width:36px; }
+  </style>
+</head>
+<body>
+  <nav id="rail" aria-label="Views">
+    <button title="Overview" aria-label="Overview" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button>
+    <button title="Building map" aria-label="Building map" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg></button>
+    <button title="Production Chains" aria-label="Production Chains" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 6v12M21 2v7m0 6v7M3 10C14 10 10 5 21 5M3 14c11 0 7 5 18 5"/></svg></button>
+  </nav>
+  <header>
+    <div class="brand"><span class="brand-mark" aria-hidden="true">❖</span>ManorAnalytics</div>
+    <div class="controls">
+      <span class="badge" id="connection"><span class="live-dot" aria-hidden="true"></span><span id="connection-text">Sample data</span></span>
+      <button class="control" type="button" id="diag-launch" aria-haspopup="dialog" hidden>Diagnostics</button>
+      <select class="control" id="stock-mode" aria-label="Stock display" title="Surplus Goods excludes reserved goods. Total Goods Stored includes them." hidden disabled>
+        <option value="available">Surplus Goods</option>
+        <option value="total">Total Goods Stored</option>
+      </select>
+      <div class="sound-tools" hidden>
+        <button class="control icon" id="sound" type="button" aria-label="Alert sound">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3z"/>
+            <path fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        </button>
+        <button class="control icon" id="test-sound" type="button" title="Test sound" aria-label="Test sound">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l12-8z"/></svg>
+        </button>
+      </div>
+      <button class="control icon" id="theme" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path fill="none"/></svg>
+      </button>
+      <button class="control icon" id="fullscreen" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2.4"><path fill="none"/></svg>
+      </button>
+      <button class="control" id="add-region" type="button">Add demo region</button>
+    </div>
+  </header>
+  <section id="chains" hidden aria-label="Production Chains">
+    <small>PRODUCTION CHAINS · FIXED SAMPLE</small>
+    <h1>Tools · Oakford</h1>
+    <p>Synthetic example · Year 1 · Independent of the live game</p>
+    <div class="flow-scroll">
+      <svg id="flow" viewBox="0 0 1120 420" aria-label="Tools production and distribution. Select a node for details."></svg>
+    </div>
+    <div id="flow-note" aria-live="polite"></div>
+    <p>Select Millbank to show possible tool consumers. Band width shows units. Faded bands show inferred inputs. Dashed lines indicate possible use.</p>
+  </section>
+  <section id="locator" hidden aria-label="Building locator">
+    <div class="map-bar"><div id="map-town" role="group" aria-label="Map region"></div>
+      <button class="control" id="prev-site" aria-label="Previous match">‹</button>
+      <button class="control" id="next-site" aria-label="Next match">›</button>
+    </div>
+    <div class="map-frame">
+      <div id="map-panel">
+        <button id="map-toggle" aria-expanded="true" aria-controls="map-types map-query map-layers map-clear">Buildings</button>
+        <input id="map-query" type="search" placeholder="Search buildings..." aria-label="Find a building or workshop" autocomplete="off">
+        <div id="map-layers">
+          <label><input type="checkbox" id="show-roads" checked> Roads</label>
+          <label><input type="checkbox" id="show-plots" checked> Plots</label>
+          <label title="Estimated shapes based on plot dimensions and building rotation"><input type="checkbox" id="show-plans" checked> Plans ≈</label>
+          <label><input type="checkbox" id="show-labels" checked> Labels</label>
+        </div>
+        <div id="map-types" role="group" aria-label="Building types"></div>
+        <button id="map-clear">Clear selection</button>
+      </div>
+      <div id="plot" tabindex="0" aria-label="Building map, use WASD to pan"></div>
+    </div>
+    <div class="map-bar"><span id="map-info" role="status"></span>
+      <small id="coverage"></small><small>■ Building　● Artisan　·　Drag or WASD to pan</small>
+      <div id="map-tools">
+        <button id="choice-filter" hidden></button>
+        <button class="control" aria-label="Zoom out">−</button><button class="control" aria-label="Zoom in">+</button>
+        <button class="control">Fit</button>
+      </div>
+    </div>
+  </section>
+  <main>
+    <div class="board">
+      <table aria-label="Region overview" id="overview" tabindex="-1">
+        <colgroup><col style="width: 52px"><col style="width: 226px"></colgroup>
+        <thead>
+          <tr>
+            <th class="search" colspan="2">
+              <input id="metric-search" type="search" aria-label="Search resources" placeholder="Search resources" autocomplete="off" tabindex="-1">
+            </th>
+          </tr>
+        </thead>
+        <tbody class="active-alerts" aria-label="Active alerts" hidden></tbody>
+        <tbody id="metrics"></tbody>
+      </table>
+    </div>
+    <div class="board" id="building-board">
+      <table id="buildings" aria-label="Regional buildings" hidden>
+        <thead><tr><th class="search"><input id="building-search" type="search" aria-label="Search buildings" placeholder="Search buildings" autocomplete="off"></th></tr></thead>
+        <tbody class="active-alerts" aria-label="Building alerts" hidden></tbody>
+        <tbody></tbody>
+      </table>
+    </div>
+    <dialog id="diagnostics" aria-labelledby="diag-title">
+      <div class="diag-head"><h2 id="diag-title">Compatibility diagnostics</h2>
+        <button class="control" id="diag-close" aria-label="Close diagnostics">Close</button></div>
+      <p id="diag-state" role="status"></p>
+      <p id="diag-meta"></p>
+      <div id="diag-counts"></div>
+      <div id="diag-issues" tabindex="0" aria-label="Check results"></div>
+      <details id="diag-details"><summary>Preview diagnostic report</summary>
+        <textarea readonly id="diag-preview" aria-label="Diagnostic report"></textarea></details>
+      <p id="diag-note">Checks run locally. The report excludes names, paths, save identifiers and logs.</p>
+      <div class="form-actions">
+        <button class="primary" id="diag-run">Run diagnostics</button>
+        <button class="control" id="diag-copy" disabled>Copy diagnostic report</button>
+      </div>
+      <p id="diag-feedback" role="status"></p>
+    </dialog>
+    <dialog id="editor" aria-labelledby="editor-title" aria-describedby="scope">
+      <div class="editor-top">
+        <div><h2 id="editor-title"></h2><p class="scope" id="scope"></p></div>
+        <button class="control" id="close" type="button">Close</button>
+      </div>
+      <section id="region-picker" aria-labelledby="region-heading" hidden>
+        <h3 id="region-heading">View chart by region</h3>
+        <div id="region-links"></div>
+      </section>
+      <section id="history" class="history" aria-label="Resource history" hidden>
+        <dl class="history-summary" id="history-summary" hidden>
+          <div><dt>Region Stock</dt><dd data-history-total="stock">—</dd></div>
+          <div><dt>Production</dt><dd data-history-total="produced">—</dd></div>
+          <div><dt>Consumption</dt><dd data-history-total="consumed">—</dd></div>
+          <div><dt>Balance</dt><dd data-history-total="balance">—</dd></div>
+        </dl>
+        <dl class="history-summary" id="wealth-summary" hidden>
+          <div><dt>Current Wealth</dt><dd id="wealth-current">—</dd></div>
+          <div><dt>First Recorded</dt><dd id="wealth-first">—</dd></div>
+          <div><dt>Last Recorded</dt><dd id="wealth-last">—</dd></div>
+          <div><dt>Change</dt><dd id="wealth-change">—</dd></div>
+        </dl>
+        <div class="controls" id="history-controls" role="group" aria-label="Chart measure" hidden>
+          <button type="button" class="control" data-chart-mode="stock" aria-pressed="true">Stock</button>
+          <button type="button" class="control" data-chart-mode="produced" aria-pressed="false">Production</button>
+          <button type="button" class="control" data-chart-mode="consumed" aria-pressed="false">Consumption</button>
+          <button type="button" class="control" data-chart-mode="balance" aria-pressed="false">Balance</button>
+          <button type="button" class="control" data-chart-mode="internalImport" aria-pressed="false">Internal Import</button>
+          <button type="button" class="control" data-chart-mode="externalImport" aria-pressed="false">External Import</button>
+          <button type="button" class="control" data-chart-mode="internalExport" aria-pressed="false">Internal Export</button>
+          <button type="button" class="control" data-chart-mode="externalExport" aria-pressed="false">External Export</button>
+        </div>
+        <p id="history-detail" class="history-detail" role="status"></p>
+        <div id="history-plot" class="history-plot" role="group" aria-label="Line chart"></div>
+        <div class="history-footer" id="history-footer" hidden>
+          <div class="controls" role="group" aria-label="Chart range">
+            <button type="button" class="control" data-chart-range="7" aria-pressed="true">Past 7 Days</button>
+            <button type="button" class="control" data-chart-range="30" aria-pressed="false">Past 30 Days</button>
+            <button type="button" class="control" data-chart-range="365" aria-pressed="false">Past 12 Months</button>
+            <button type="button" class="control" data-chart-range="1095" aria-pressed="false">Past 3 Years</button>
+            <button type="button" class="control" data-chart-range="0" aria-pressed="false">All Time</button>
+          </div>
+          <label>Group by <select class="control" id="resolution">
+            <option value="auto">Auto</option>
+            <option value="month">Month</option>
+            <option value="year">Year</option>
+          </select></label>
+          <p class="history-source" id="history-source"></p>
+        </div>
+      </section>
+      <form id="alert-form">
+        <label>Lower threshold (≤)<input id="lower" type="number" step="any" placeholder="Off"></label>
+        <label>Upper threshold (≥)<input id="upper" type="number" step="any" placeholder="Off"></label>
+        <div class="form-actions">
+          <button class="primary" type="submit">Save alert</button>
+          <button class="control" id="reset" type="button"></button>
+        </div>
+        <p id="message" role="status"></p>
+      </form>
+    </dialog>
+    <dialog id="workshop" aria-labelledby="shop-title">
+      <div class="shop-top">
+        <div><h2 id="shop-title"></h2><div id="shop-caption"></div></div>
+        <button type="button" class="control" id="shop-close" autofocus>Close</button>
+        <div class="controls history" id="shop-controls">
+          <button class="control" data-span="30">Past 30 Days</button>
+          <button class="control" data-span="90">Past 90 Days</button>
+          <button class="control" data-span="365">Past 12 Months</button>
+        </div>
+        <div id="shop-summary"></div>
+      </div>
+      <div id="shop-list" tabindex="0"></div>
+    </dialog>
+  </main>
+  <script>
+    const liveMode = location.protocol === "http:" || location.protocol === "https:";
+    const groups = [
+      { title: "Families & Livestock", metrics: [
+        ["unassigned", "Unassigned Families"], ["assigned", "Assigned Families"],
+        ["housing", "Available Living Space"], ["livestock", "Livestock"]
+      ] },
+      { title: "Settlement", metrics: [
+        ["foodMonths", "Food (months)"], ["approval", "Approval", "%"], ["order", "Public Order", "%"], ["wealth", "Regional Wealth"]
+      ] },
+      { title: "Supplies", metrics: [
+        ["construction", "Construction"], ["food", "Food"], ["fuel", "Fuel"], ["materials", "Materials"], ["equipment", "Equipment"]
+      ] }
+    ];
+    const materialGroups = {
+      construction: [
+        ["timber", "Timber"], ["planks", "Planks"], ["rubbleStone", "Rubble Stone"],
+        ["dressedStone", "Dressed Stone"], ["mortar", "Mortar"], ["tools", "Tools"],
+        ["woodenParts", "Wooden Parts"], ["rooftiles", "Rooftiles"]
+      ],
+      materials: [["animalFeed", "Animal Feed"]]
+    };
+    const levels = [1, 2, 3, 4];
+    const familyNotes = {
+      unassigned: "Unassigned families handle construction and can guide an ox to haul timber.",
+      assigned: "Assigned families mainly work on tasks for their assigned workplace."
+    };
+    const settlementDetails = liveMode ? {
+      unassigned: [],
+      assigned: [],
+      housing: [
+        ["plotsConstructed", "Plots Constructed"], ["plotsOccupied", "Occupied"], ["population", "Total Population"],
+        ...levels.map(level => [`familiesLevel${level}`, `Level ${level} Families`]),
+        ["monthlyMigration", "Monthly Migration"]
+      ],
+      livestock: [
+        ["stableSpace", "Stable Space"], ["oxen", "Oxen"], ["horses", "Horses"], ["mules", "Mules"],
+        ["pastureSpace", "Pasture Space"], ["sheep", "Sheep"], ["lambs", "Lambs"],
+        ["cattle", "Cows"], ["calves", "Calves"], ["backyardAnimals", "Backyard Animals"],
+        ["goats", "Goats"], ["pigs", "Pigs"], ["chickens", "Chickens"]
+      ]
+    } : {};
+    const settlementTotals = {
+      stableSpace: ["oxen", "horses", "mules"],
+      pastureSpace: ["sheep", "lambs", "cattle", "calves"],
+      backyardAnimals: ["goats", "pigs", "chickens"]
+    };
+    const searchableSettlementDetails = liveMode ? [
+      ["plotsInConstruction", "Under Construction"], ["homeless", "Homeless Families"],
+      ["stableCapacity", "Stable Capacity"], ["pastureCapacity", "Pasture Capacity"], ["hounds", "Hounds"],
+      ["oxenUnassigned", "Unassigned Oxen"], ["horsesUnassigned", "Unassigned Horses"], ["mulesUnassigned", "Unassigned Mules"],
+      ...levels.flatMap(level => [
+        [`plotsOccupied${level}`, `Occupied Plots · Level ${level}`],
+        [`maleResidents${level}`, `Level ${level} Men`],
+        [`femaleResidents${level}`, `Level ${level} Women`]
+      ])
+    ] : [];
+    const stockIds = {
+      timber: 16, planks: 17, rubbleStone: 15, dressedStone: 283, mortar: 329, tools: 6, woodenParts: 7, rooftiles: 269,
+      firewood: 216, charcoal: 13, hides: 3, leather: 4, clay: 146, animalFeed: 351,
+      berries: 171, mushrooms: 279, sausages: 320, smallGame: 330, mutton: 332, chevon: 333,
+      pork: 334, beef: 335, chicken: 336, fish: 30, eel: 32, smokedFish: 323,
+      carrots: 337, cabbages: 338, beetroots: 339, pears: 45, quinces: 46, apples: 296,
+      ryeBread: 170, wheatBread: 172, lebkuchen: 326, oats: 349, eggs: 220, milk: 221, cheese: 348,
+      wheatFlour: 5, herbs: 18, ryeFlour: 33, honey: 141, wax: 142, salt: 145, spices: 176,
+      wheatGrain: 1, flax: 11, malt: 29, barley: 165, wheatSheaves: 217, ryeSheaves: 298,
+      ryeGrain: 299, oatSheaves: 350, ironOre: 14, roughStone: 27, dung: 300,
+      pelts: 9, linen: 12, wool: 23, yarn: 148, ironSlab: 35, ironParts: 317,
+      clothes: 149, shoes: 10, ale: 28, mead: 325, cider: 327, fertilizer: 301,
+      spears: 133, sidearms: 177, polearms: 178, warbows: 205, crossbows: 206,
+      smallShields: 270, largeShields: 271, gambesons: 163, mailArmor: 164, helmets: 273, plateArmor: 293
+    };
+    if (liveMode) {
+      groups[1].metrics.splice(1, 0, ["fuelMonths", "Fuel (months)"]);
+      groups[2].metrics = [
+        ["construction", "Construction"], ["food", "Food"], ["materials", "Crafting Materials"],
+        ["commodities", "Commodities"], ["equipment", "Military"]
+      ];
+      materialGroups.food = [
+        ["berries", "Berries"], ["mushrooms", "Mushrooms"],
+        ["sausages", "Sausages"], ["smallGame", "Small Game"], ["mutton", "Mutton"], ["chevon", "Chevon"],
+        ["pork", "Pork"], ["beef", "Beef"], ["chicken", "Chicken"],
+        ["fish", "Carp"], ["eel", "Eel"], ["smokedFish", "Smoked Fish"],
+        ["carrots", "Carrots"], ["cabbages", "Cabbages"], ["beetroots", "Beetroots"],
+        ["pears", "Pears"], ["quinces", "Quinces"], ["apples", "Apples"],
+        ["ryeBread", "Rye Bread"], ["wheatBread", "Wheat Bread"], ["lebkuchen", "Lebkuchen"], ["oats", "Oats"],
+        ["eggs", "Eggs"], ["milk", "Milk"], ["cheese", "Cheese"]
+      ];
+      materialGroups.materials = [
+        ["wheatFlour", "Wheat Flour"], ["herbs", "Herbs"], ["ryeFlour", "Rye Flour"], ["honey", "Honey"],
+        ["wax", "Wax"], ["salt", "Salt"], ["spices", "Spices"],
+        ["wheatGrain", "Wheat Grain"], ["flax", "Flax"], ["malt", "Malt"], ["barley", "Barley"],
+        ["wheatSheaves", "Wheat Sheaves"], ["ryeSheaves", "Rye Sheaves"], ["ryeGrain", "Rye Grain"], ["oatSheaves", "Oat Sheaves"],
+        ["ironOre", "Iron Ore"], ["roughStone", "Rough Stone"], ["clay", "Clay"], ["dung", "Dung"],
+        ["hides", "Hides"], ["leather", "Leather"], ["pelts", "Pelts"], ["linen", "Linen"],
+        ["wool", "Wool"], ["yarn", "Yarn"], ["ironSlab", "Iron Slab"], ["ironParts", "Iron Parts"]
+      ];
+      materialGroups.commodities = [
+        ["charcoal", "Charcoal"], ["firewood", "Firewood"], ["clothes", "Clothes"], ["shoes", "Shoes"],
+        ["ale", "Ale"], ["mead", "Mead"], ["cider", "Cider"], ["fertilizer", "Fertilizer"], ["animalFeed", "Animal Feed"]
+      ];
+      materialGroups.equipment = [
+        ["spears", "Spears"], ["sidearms", "Sidearms"], ["polearms", "Polearms"], ["warbows", "Warbows"],
+        ["crossbows", "Crossbows"], ["smallShields", "Small Shields"], ["largeShields", "Large Shields"],
+        ["gambesons", "Gambesons"], ["mailArmor", "Mail Armor"], ["helmets", "Helmets"], ["plateArmor", "Plate Armor"]
+      ];
+    }
+    const regions = liveMode ? [] : [["Oakford",10,72,5,45,8,80,99,12500,310,1800,1500,440,0,9,115,31,0,0,80,0,155,25],["Millbank",5,36,2,18,1,72,97,4200,160,280,400,95,0,14,42,20,0,0,28,0,65,10],["Haven",9,55,4,36,3,78,100,7500,225,1200,900,175,0,18,65,39,0,0,35,0,160,8],["Redhill",3,24,2,14,1,65,96,2700,110,550,630,85,0,15,32,14,0,0,16,0,70,20]];
+    const storageKey = liveMode ? "manor-analytics-live-v1" : "manor-analytics-preview-v1";
+    let preferences = {};
+    try { preferences = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
+    const columnAlerts = preferences.columns ?? { foodMonths: { lower: 1, upper: null } };
+    const regionAlerts = preferences.regions ?? {};
+    let pins = new Set(preferences.pins ?? ["foodMonths", "planks"]);
+    const dismissedMines = new Set(preferences.dismissedMines ?? []);
+    let activeSession, campaign;
+    const noticeKey = event => JSON.stringify([activeSession,event.id]);
+    let mineEvents = [];
+    const expanded = new Set();
+    const metricChildren = { ...materialGroups, ...settlementDetails };
+    const metrics = new Map(
+      [...groups.flatMap(group => group.metrics), ...Object.values(metricChildren).flat(), ...searchableSettlementDetails]
+        .map(([id, label, unit = ""], index) => [id, { id, label, unit, index: index + 1 }])
+    );
+    const dailyMetrics = new Set([...metrics.keys()].filter(id =>
+      !Object.hasOwn(stockIds, id) && !Object.hasOwn(materialGroups, id)));
+    const overview = document.querySelector("#overview");
+    const alertBody = overview.querySelector(".active-alerts");
+    const metricsBody = document.querySelector("#metrics");
+    const search = document.querySelector("#metric-search");
+    const editor = document.querySelector("#editor");
+    const lowerInput = document.querySelector("#lower");
+    const upperInput = document.querySelector("#upper");
+    const message = document.querySelector("#message");
+    const themeButton = document.querySelector("#theme");
+    const status = document.querySelector("#connection");
+    const statusText = document.querySelector("#connection-text");
+    const liveDot = status.querySelector(".live-dot");
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const sound = document.querySelector("#sound");
+    const format = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
+    const signed = new Intl.NumberFormat("en", { signDisplay: "always", maximumFractionDigits: 2 });
+    const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+    let selection;
+    let activeAlerts;
+    let fresh = !liveMode;
+    let audio;
+    let soundEnabled = preferences.soundEnabled !== false;
+    const historyPanel = document.querySelector("#history");
+    const historyControls = document.querySelector("#history-controls");
+    const historyPlot = document.querySelector("#history-plot");
+    const historySummary = document.querySelector("#history-summary");
+    const dailySummary = document.querySelector("#wealth-summary");
+    const dailyCurrent = document.querySelector("#wealth-current");
+    const dailyFirst = document.querySelector("#wealth-first");
+    const dailyLast = document.querySelector("#wealth-last");
+    const dailyChange = document.querySelector("#wealth-change");
+    const historyFooter = document.querySelector("#history-footer");
+    const historyDetail = document.querySelector("#history-detail");
+    const historySource = document.querySelector("#history-source");
+    const dateFormat = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
+    const chartDescriptions = {
+      stock: "Total stock at the end of each period",
+      produced: "Units produced in each period",
+      consumed: "Units consumed in each period",
+      balance: "Production − Consumption",
+      internalImport: "Units bought from other regions",
+      externalImport: "Units imported from outside the map",
+      internalExport: "Units sold to other regions",
+      externalExport: "Units exported outside the map"
+    };
+    const tradeModes = new Set(["internalImport", "externalImport", "internalExport", "externalExport"]);
+    let historyRequest, historyData;
+    let chartMode = "stock", chartRange = 7;
+    const resolution = document.querySelector("#resolution");
+    resolution.onchange = () => renderHistory();
+
+    function sumHistory(points, field) {
+      const recorded = points.filter(point => Number.isFinite(point[field]));
+      return recorded.length ? recorded.reduce((total, point) => total + point[field], 0) : NaN;
+    }
+
+    function chartLabel(point) {
+      return dateFormat.format(Date.UTC(2001, 0, point.day));
+    }
+
+    const chartDay = point => (point.year - 1) * 365 + point.day;
+    function chartDate(serial) {
+      const day = (serial - 1) % 365 + 1;
+      return { year: Math.floor((serial - 1) / 365) + 1, month: new Date(Date.UTC(2001, 0, day)).getUTCMonth() + 1, day };
+    }
+    const fullChartLabel = point => `${chartLabel(point)}, Year ${point.year}`;
+
+    function drawHistoryLine(values, points, x, percent) {
+      const canvas = historyPlot.querySelector("canvas");
+      const { width, height } = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      const context = canvas.getContext("2d");
+      context.scale(ratio, ratio);
+      context.strokeStyle = getComputedStyle(canvas).getPropertyValue("--accent").trim();
+      context.lineWidth = 2.5;
+      context.lineJoin = "round";
+      let previous;
+      for (const [index, value] of values.entries()) {
+        if (!Number.isFinite(value)) {
+          previous = undefined;
+          continue;
+        }
+        const left = width * x(index) / 100;
+        const top = height * (1 - percent(value) / 100);
+        if (previous) {
+          const gap = chartDay(points[index]) > chartDay(previous.point.end ?? previous.point) + 1;
+          if (!gap || dailyMetrics.has(chartMode)) {
+            context.beginPath();
+            context.setLineDash(gap ? [4, 5] : []);
+            context.moveTo(previous.left, previous.top);
+            context.lineTo(left, top);
+            context.stroke();
+          }
+        }
+        previous = { left, top, point: points[index] };
+      }
+    }
+
+    function placeHistoryValues() {
+      const graph = historyPlot.querySelector(".history-graph");
+      const width = graph.clientWidth;
+      const gap = 6;
+      const labels = [...graph.querySelectorAll(".history-value")].map(label => {
+        const labelWidth = label.getBoundingClientRect().width;
+        const left = Math.max(0, Math.min(label.offsetLeft - labelWidth / 2, width - labelWidth));
+        return { label, left, right: left + labelWidth };
+      });
+      // Keep the latest value visible when the chart is too dense for every label.
+      const last = labels.pop();
+      if (!last) return;
+      last.label.style.left = `${last.left}px`;
+      let nextLeft = 0;
+      for (const { label, left, right } of labels) {
+        label.hidden = left < nextLeft || right + gap > last.left;
+        if (label.hidden) continue;
+        label.style.left = `${left}px`;
+        nextLeft = right + gap;
+      }
+    }
+
+    function dailyValue(value, change = false) {
+      if (!Number.isFinite(value)) return "—";
+      const percent = metrics.get(chartMode).unit === "%";
+      const unit = percent ? (change ? " pp" : "%") : "";
+      return (change || chartMode === "monthlyMigration" ? signed : format).format(value) + unit;
+    }
+
+    const dailyDescriptions = {
+      wealth: "Recorded regional wealth",
+      approval: "Approval · Change in percentage points",
+      order: "Public order · Change in percentage points",
+      foodMonths: "Estimated months of food remaining",
+      fuelMonths: "Estimated months of fuel remaining",
+      monthlyMigration: "Monthly population change as reported each day",
+      stableSpace: "Occupied spaces per day",
+      pastureSpace: "Occupied spaces per day"
+    };
+
+    function updateRegionStock() {
+      if (!editor.open || !historyData) return;
+      const town = regions.find(town => town.key === selection.key);
+      if (dailyMetrics.has(chartMode)) {
+        const value = town?.[metrics.get(chartMode).index];
+        dailyCurrent.textContent = dailyValue(value);
+        return;
+      }
+      const stock = town?.totalStock;
+      const value = town ? stockSum(stock,historyData.items) :
+        historyData.points.at(-1)?.stock;
+      const output = historySummary.querySelector('[data-history-total="stock"]');
+      output.textContent = Number.isFinite(value) ? format.format(value) : "—";
+      output.title = town ? "Current total stock" : "Total stock at the latest saved day";
+    }
+
+    function chartBuckets(days, start, end, trading, daily) {
+      if (resolution.value === "auto" && daily && days.length <= 60) return days;
+      const groups = new Map();
+      const span = end - start + 1;
+      const bins = Math.min(12, Math.ceil(span / 30));
+      const years = Math.ceil(span / 365);
+      const block = Math.max(1, Math.ceil(years / 12));
+      let bin = 0;
+      for (let serial = start; serial <= end; serial++) {
+        const date = chartDate(serial);
+        if (chartRange === 365 && serial - start >= Math.round((bin + 1) * span / bins)) bin++;
+        const key = resolution.value === "year" ? date.year
+          : resolution.value === "month" ? date.year * 12 + date.month
+          : chartRange === 365 ? bin : chartRange === 7 || chartRange === 30 ? serial
+          : years > 12 ? Math.floor((date.year - chartDate(start).year) / block) : date.year * 12 + date.month;
+        const period = groups.get(key) ?? { date, start: serial, records: [] };
+        period.end = serial;
+        groups.set(key, period);
+      }
+      const periods = [...groups.values()];
+      let index = 0;
+      for (const point of days) {
+        const serial = chartDay(point);
+        while (periods[index].end < serial) index++;
+        periods[index].records.push(point);
+      }
+      return periods.map(period => {
+        const { records } = period;
+        if (period.start === period.end) return records[0] ?? period.date;
+        const recorded = records.filter(point => Number.isFinite(point[chartMode]));
+        const paired = chartMode === "balance"
+          ? records.filter(point => Number.isFinite(point.produced) && Number.isFinite(point.consumed)) : records;
+        const last = recorded.at(-1);
+        const count = chartMode === "balance" ? paired.length : recorded.length;
+        const expected = period.end - period.start + 1;
+        return {
+          ...period.date, end: chartDate(period.end), stock: records.findLast(point => Number.isFinite(point.stock))?.stock,
+          produced: sumHistory(paired, "produced"), consumed: sumHistory(paired, "consumed"),
+          ...(trading && count && { [chartMode]: sumHistory(recorded, chartMode) }),
+          ...(daily && last && { [chartMode]: last[chartMode], observed: last, source: last.source }),
+          coverage: count && count < expected ? `${count}/${expected} days covered` : ""
+        };
+      });
+    }
+
+    function renderHistory() {
+      if (!editor.open || !historyData) return;
+      const daily = dailyMetrics.has(chartMode);
+      const trading = tradeModes.has(chartMode);
+      const all = historyData.points.filter(point => daily || trading ||
+        [point.stock, point.produced, point.consumed].some(Number.isFinite));
+      const firstDay = all.length ? chartDay(all[0]) : historyData.endDay;
+      const endDay = historyData.endDay ?? (all.length && chartDay(all.at(-1)));
+      const startDay = chartRange === 1095 ? Math.max(1, endDay - chartRange + 1)
+        : chartRange ? Math.max(firstDay, endDay - chartRange + 1) : firstDay;
+      const days = all.filter(point => chartDay(point) >= startDay && chartDay(point) <= endDay);
+      const coveredDays = days.filter(point => chartMode === "balance"
+        ? Number.isFinite(point.produced) && Number.isFinite(point.consumed) : Number.isFinite(point[chartMode]));
+      const tradeTotal = trading ? coveredDays.reduce((total, day) => total + day[chartMode], 0) : 0;
+      const description = daily ? (coveredDays.length
+        ? dailyDescriptions[chartMode] ?? "Last recorded count per day"
+        : "No recorded values in this range.") : trading ? (coveredDays.length
+        ? `${chartDescriptions[chartMode]} · ${format.format(tradeTotal)} recorded in range`
+        : "No trade history available for this range") : chartDescriptions[chartMode];
+      historyDetail.dataset.description = description;
+      updateRegionStock();
+      if (daily) {
+        const first = coveredDays[0], last = coveredDays.at(-1);
+        dailyFirst.textContent = dailyValue(first?.[chartMode]);
+        dailyLast.textContent = dailyValue(last?.[chartMode]);
+        dailyFirst.title = first ? fullChartLabel(first) : "";
+        dailyLast.title = last ? fullChartLabel(last) : "";
+        const change = coveredDays.length > 1 ? last[chartMode] - first[chartMode] : NaN;
+        dailyChange.textContent = dailyValue(change, true);
+        dailyChange.classList.toggle("positive", change > 0);
+        dailyChange.classList.toggle("negative", change < 0);
+      } else {
+        const paired = days.filter(day => Number.isFinite(day.produced) && Number.isFinite(day.consumed));
+        const totals = {
+          produced: sumHistory(days, "produced"), consumed: sumHistory(days, "consumed"),
+          balance: sumHistory(paired, "produced") - sumHistory(paired, "consumed")
+        };
+        for (const [key, number] of Object.entries(totals)) {
+          const output = historySummary.querySelector(`[data-history-total="${key}"]`);
+          output.textContent = Number.isFinite(number) ? (key === "balance" && number !== 0 ? signed : format).format(number) : "—";
+          output.classList.toggle("positive", key !== "consumed" && number > 0);
+          output.classList.toggle("negative", key === "consumed" ? number > 0 : number < 0);
+        }
+      }
+      const source = daily ? `${coveredDays.length} recorded day${coveredDays.length === 1 ? "" : "s"}` : trading
+        ? `Saved trade log · ${coveredDays.length}/${Math.max(0, endDay - startDay + 1)} days covered`
+        : `Saved history · ${coveredDays.length} days${days.length && coveredDays.length < endDay - startDay + 1 ? ` of ${endDay - startDay + 1}` : ""}`;
+      const earliest = !chartRange && coveredDays.length ? ` · Since ${fullChartLabel(coveredDays[0])}` : "";
+      historySource.textContent = `${source}${earliest}${historyData.name ? " · " + historyData.name : ""}`;
+      historySource.title = historyData.savedAt ? new Date(historyData.savedAt).toLocaleString() : "";
+      historyDetail.textContent = days.length || daily || trading ? description : "No saved resource history in this range.";
+      if (!days.length && (daily || !trading || !all.length)) {
+        historyPlot.replaceChildren();
+        return;
+      }
+      const points = chartBuckets(days, startDay, endDay, trading, daily);
+      const values = points.map(point => chartMode === "balance" ? point.produced - point.consumed : point[chartMode]);
+      const valid = values.filter(Number.isFinite);
+      const extent = Math.max(0, ...valid.map(Math.abs));
+      const minimum = chartMode === "balance" ? -extent : Math.min(0, ...valid);
+      const maximum = chartMode === "balance" ? extent : Math.max(0, ...valid);
+      const magnitude = 10 ** Math.floor(Math.log10(Math.max(1, (maximum - minimum) / 4)));
+      const step = ([1, 2, 5, 10].find(factor => factor * magnitude >= (maximum - minimum) / 4) ?? 10) * magnitude;
+      const floor = Math.floor(minimum / step) * step;
+      const ceiling = Math.ceil(maximum / step) * step || (minimum < 0 ? 0 : step);
+      const percent = value => (value - floor) * 100 / (ceiling - floor);
+      const position = point => chartDay(point.observed ?? point.end ?? point);
+      const left = daily ? startDay : position(points[0]);
+      const right = daily ? endDay : position(points.at(-1));
+      const grouped = resolution.value !== "auto";
+      const x = index => grouped ? (points.length === 1 ? 50 : 1 + index / (points.length - 1) * 98)
+        : right <= left ? 50 : 1 + (position(points[index]) - left) / (right - left) * 98;
+      const labels = [];
+      const grid = [];
+      for (let tick = floor; tick <= ceiling; tick += step) {
+        labels.push(`<span style="bottom:${percent(tick)}%">${format.format(tick)}</span>`);
+        grid.push(`<span class="history-line ${tick === 0 ? "zero" : ""}" style="bottom:${percent(tick)}%"></span>`);
+      }
+      const valueLabels = [];
+      const markers = points.map((point, index) => {
+        const value = values[index];
+        const missing = !Number.isFinite(value);
+        const text = missing ? "No recorded value" : daily ? dailyValue(value)
+          : (chartMode === "balance" ? signed : format).format(value);
+        const y = percent(missing ? 0 : value);
+        if (!missing) valueLabels.push(`<span class="history-value" style="left:${x(index)}%;--y:${y}%">${text}</span>`);
+        const flows = chartMode === "balance" && !missing
+          ? ` · ${format.format(point.produced)} produced, ${format.format(point.consumed)} consumed` : "";
+        const end = point.end && !point.observed ? ` – ${fullChartLabel(point.end)}` : "";
+        const detail = `${fullChartLabel(point.observed ?? point)}${end} · ${text}${flows}${point.source ? " · " + point.source : ""}${point.coverage ? " · " + point.coverage : ""}`;
+        const distance = Math.min(points[index - 1] ? x(index) - x(index - 1) : 100,
+          points[index + 1] ? x(index + 1) - x(index) : 100);
+        return `<button type="button" class="history-point${missing ? " missing" : value < 0 ? " negative" : ""}"
+          aria-label="${detail}" style="--x:${x(index)}%;--y:${y}%;--hit-width:clamp(4px, ${distance}%, 36px)"><span></span></button>`;
+      });
+      const long = !chartRange || chartRange > 365;
+      const maxLabels = Math.max(2, Math.floor((historyPlot.clientWidth - 52) / (long ? 128 : 72)));
+      const labelCount = Math.min(points.length, maxLabels);
+      const dates = Array.from({ length: labelCount }, (_, index) => {
+        const fraction = labelCount === 1 ? 0.5 : index / (labelCount - 1);
+        if (grouped) {
+          const i = Math.round(fraction * (points.length - 1));
+          const p = points[i];
+          const month = resolution.value === "month" ? chartLabel(p).split(" ")[0] + " · " : "";
+          return `<span style="left:${x(i)}%">${month}Year ${p.year}</span>`;
+        }
+        const point = chartDate(Math.round(left + fraction * (right - left)));
+        return `<span style="left:${1 + fraction * 98}%">${long ? fullChartLabel(point) : chartLabel(point)}</span>`;
+      });
+      historyPlot.innerHTML = `<div class="history-axis" aria-hidden="true">${labels.join("")}</div>
+        <div class="history-graph">
+          ${grid.join("")}<canvas aria-hidden="true"></canvas>${markers.join("")}
+          <div aria-hidden="true">${valueLabels.join("")}</div>
+        </div>
+        <div class="history-labels" aria-hidden="true">${dates.join("")}</div>`;
+      drawHistoryLine(values, points, x, percent);
+      placeHistoryValues();
+    }
+
+    async function openHistory(metricId, name) {
+      historyRequest?.abort();
+      historyData = undefined;
+      historyPlot.innerHTML = "";
+      const daily = dailyMetrics.has(metricId);
+      const items = Object.hasOwn(stockIds, metricId) ? [stockIds[metricId]] :
+        materialGroups[metricId]?.map(([id]) => stockIds[id]) ?? [];
+      const enabled = liveMode && Boolean(name) && (daily || items.length > 0);
+      editor.toggleAttribute("data-chart", enabled);
+      historyPanel.hidden = !enabled;
+      if (!enabled) return;
+      historyPanel.setAttribute("aria-label", daily ? metrics.get(metricId).label + " history" : "Resource history");
+      dailySummary.hidden = historySummary.hidden = historyControls.hidden = historyFooter.hidden = true;
+      historyDetail.textContent = "Reading saved history…";
+      chartMode = daily ? metricId : "stock";
+      chartRange = daily ? 0 : 7;
+      resolution.value = "auto";
+      for (const button of historyPanel.querySelectorAll("button")) {
+        button.setAttribute("aria-pressed", String(button.dataset.chartMode === chartMode || Number(button.dataset.chartRange) === chartRange));
+      }
+      const request = new AbortController();
+      historyRequest = request;
+      try {
+        const query = new URLSearchParams(daily ? { region: name, metric: metricId } : { region: name, items: items.join(",") });
+        query.set("session", activeSession ?? "");
+        const result = await fetch(`/api/history?${query}`, { signal: request.signal });
+        if (!result.ok) throw Error("History unavailable");
+        const data = await result.json();
+        if (request.signal.aborted) return;
+        if (!daily && !data.points?.length) {
+          historyDetail.textContent = "No verified save history for this region yet.";
+          return;
+        }
+        historyData = { ...data, items, points: data.points ?? [] };
+        if (daily) {
+          dailySummary.querySelector("dt").textContent = metricId === "wealth" ? "Current Wealth"
+            : ["stableSpace", "pastureSpace"].includes(metricId) ? "Currently Used" : "Current";
+        }
+        dailySummary.hidden = !daily;
+        historySummary.hidden = historyControls.hidden = daily;
+        historyFooter.hidden = false;
+        renderHistory();
+      } catch {
+        if (!request.signal.aborted) historyDetail.textContent = "Saved history is currently unavailable.";
+      }
+    }
+
+    historyPanel.addEventListener("click", event => {
+      const button = event.target.closest("[data-chart-mode], [data-chart-range]");
+      if (!button) return;
+      if (button.dataset.chartMode) chartMode = button.dataset.chartMode;
+      else chartRange = Number(button.dataset.chartRange);
+      for (const option of button.parentElement.children) option.setAttribute("aria-pressed", String(option === button));
+      renderHistory();
+    });
+    for (const event of ["pointerover", "focusin", "click"]) {
+      historyPlot.addEventListener(event, e => {
+        const point = e.target.closest(".history-point");
+        if (point) historyDetail.textContent = point.getAttribute("aria-label");
+      });
+    }
+    historyPlot.addEventListener("pointerleave", () => { historyDetail.textContent = historyDetail.dataset.description; });
+    new ResizeObserver(renderHistory).observe(historyPlot);
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+    }
+
+    function alertSide(value, rule) {
+      if (!Number.isFinite(value)) return "";
+      if (rule?.lower != null && value <= rule.lower) return "low";
+      if (rule?.upper != null && value >= rule.upper) return "high";
+      return "";
+    }
+
+    function metricAlert(metric, region) {
+      const key = region.key ?? region[0];
+      const own = Object.hasOwn(regionAlerts, key) ? regionAlerts[key][metric.id] : null;
+      const rule = own ?? columnAlerts[metric.id];
+      const applies = region.settled !== false || Boolean(own);
+      const side = fresh && applies ? alertSide(region[metric.index], rule) : "";
+      return { own, rule, applies, side };
+    }
+
+    function updateAlertPosition() {
+      const height = alertBody.getBoundingClientRect().height + overview.tHead.getBoundingClientRect().height;
+      alertBody.toggleAttribute("data-sticky", !alertBody.hidden && height <= innerHeight - 144);
+    }
+    new ResizeObserver(updateAlertPosition).observe(alertBody);
+    window.addEventListener("resize", updateAlertPosition);
+
+    function savePreferences() {
+      const state = { columns: columnAlerts, regions: regionAlerts, pins: [...pins], theme: document.documentElement.dataset.theme,
+        soundEnabled, buildingFolds: [...folded], dismissedMines: [...dismissedMines].slice(-256) };
+      try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch {}
+    }
+
+    function formatTableNumber(value) {
+      return (Math.abs(value) >= 10000 ? compact : format).format(value);
+    }
+
+    function displayedValue(metric, town) {
+      const value = town[metric.index];
+      if (value == null) return "—";
+      const shown = formatTableNumber(value) + metric.unit;
+      const stats = town.stats;
+      if (!stats) return shown;
+      if (metric.id === "housing" && stats.plotsInConstruction > 0) {
+        return `${shown} (${signed.format(stats.plotsInConstruction)})`;
+      }
+      if (metric.id === "monthlyMigration") return signed.format(value);
+      if (metric.id === "plotsOccupied") {
+        const byLevel = levels.map(level => stats[`plotsOccupied${level}`]);
+        if (byLevel.every(Number.isFinite)) {
+          return `${shown} · ${byLevel.map((count, i) => `${["I", "II", "III", "IV"][i]} ${format.format(count)}`).join(" / ")}`;
+        }
+      }
+      if (metric.id.startsWith("familiesLevel")) {
+        const level = metric.id.slice(-1);
+        const men = stats[`maleResidents${level}`];
+        const women = stats[`femaleResidents${level}`];
+        if (Number.isFinite(men) && Number.isFinite(women)) return `${shown} · ${format.format(men)} M / ${format.format(women)} F`;
+      }
+      if (["oxen", "horses", "mules"].includes(metric.id) && Number.isFinite(stats[metric.id + "Unassigned"])) {
+        return `${shown} (${format.format(stats[metric.id + "Unassigned"])})`;
+      }
+      const capacityKey = { stableSpace: "stableCapacity", pastureSpace: "pastureCapacity" }[metric.id];
+      if (capacityKey && Number.isFinite(stats[capacityKey])) return `${shown}/${format.format(stats[capacityKey])}`;
+      return shown;
+    }
+
+    function metricRow(metric, section, child = false) {
+      const pinned = pins.has(metric.id);
+      const isOpen = expanded.has(metric.id);
+      const expander = section === "overview" && metricChildren[metric.id]
+        ? `<button type="button" class="expand" data-expand="${metric.id}" aria-expanded="${isOpen}" aria-label="Toggle ${metric.label} details">${isOpen ? "▾" : "▸"}</button>`
+        : '<span class="chevron-space"></span>';
+      const indicator = columnAlerts[metric.id] ? '<span aria-hidden="true" class="indicator">◆</span>' : "";
+      const cells = regions.map((region, row) => {
+          const name = escapeHtml(region[0]);
+          const value = region[metric.index];
+          const { own, rule, applies, side } = metricAlert(metric, region);
+          const low = side === "low";
+          const high = side === "high";
+          const shown = displayedValue(metric, region);
+          const alert = low ? "At or below lower threshold" : high ? "At or above upper threshold" : "";
+          const indicator = alert || own ? `<span aria-hidden="true" class="indicator">${low ? "▼" : high ? "▲" : "◆"}</span>` : "";
+          const { lower, upper } = rule ?? {};
+          const shownLower = lower == null ? "" : formatTableNumber(lower) + metric.unit;
+          const shownUpper = upper == null ? "" : formatTableNumber(upper) + metric.unit;
+          const thresholds = applies && (shownLower || shownUpper)
+            ? `<span class="thresholds" aria-hidden="true">(${shownLower}-${shownUpper})</span>` : "";
+          const accessibleBounds = (applies ? [
+            lower != null && "lower threshold " + format.format(lower) + metric.unit,
+            upper != null && "upper threshold " + format.format(upper) + metric.unit
+          ] : [])
+            .filter(Boolean).map(bound => ", " + bound).join("");
+          const migrationNote = metric.id === "monthlyMigration" && value === 0 && region.stats?.housing === 0
+            ? "No Burgage Plots available" : "";
+          return `<td><button type="button" class="value" data-metric="${metric.id}" data-town="${row}" ${alert ? "data-alert" : ""} aria-label="${name}, ${metric.label}: ${shown}${migrationNote ? ", " + migrationNote : ""}${accessibleBounds}${alert ? ", " + alert : ""}"><span class="number">${shown}</span>${thresholds}${indicator}${migrationNote ? `<span class="value-note">${migrationNote}</span>` : ""}</button></td>`;
+      }).join("");
+      return `<tr data-section="${section}" class="${child ? "child" : ""}">
+        <td class="pin-column"><button type="button" class="pin" data-pin="${metric.id}" aria-pressed="${pinned}" aria-label="${pinned ? "Unpin" : "Pin"} ${metric.label}">${pinned ? "★" : "☆"}</button></td>
+        <th class="metric-column" scope="row"><span class="metric-line">${expander}<button type="button" class="metric" data-metric="${metric.id}" aria-label="Set alert for ${metric.label} across all towns"><span class="metric-label"${section === "pinned" ? ' draggable="true"' : ""}>${metric.label}</span>${indicator}</button></span></th>
+        ${cells}</tr>`;
+    }
+
+    const workshops = {10:"Tailor",11:"Cobbler",16:"Blacksmith",20:"Joiner",22:"Brewery",29:"Butcher",38:"Bakery",
+      56:"Armorer",57:"Bowyer",71:"Cheesemonger",74:"Fishmonger"};
+    const workplaces = {
+      4:"Logging Camp",6:"Trading Post",7:"Mining Pit",14:"Hunting Camp",18:"Sawpit",20:"Windmill",
+      25:"Smithy",26:"Communal Oven",28:"Tannery",31:"Livestock Farm",32:"Charcoal Kiln",33:"Weaver’s Workshop",
+      35:"Quarry",36:"Forager’s Hut",37:"Tavern",42:"Stone Gatherer Camp",43:"Bloomery",51:"Apiary",
+      52:"Deep Mine",59:"Fisherman’s Hut",61:"Malthouse",68:"Large Granary",69:"Farmhouse",72:"Storehouse",
+      79:"Livestock Trading Post",80:"Granary",86:"Forester’s Hut",89:"Woodcutter’s Lodge",99:"Large Storehouse",
+      108:"Clay Furnace",112:"Pack Station",116:"Large Tavern",117:"Stonemason’s Camp",118:"Lime Kiln",
+      119:"Construction Yard",122:"Stone Lined Pit",473:"Dyer’s Workshop",485:"Zeidler’s Hut"
+    };
+    const productionKinds = new Set([4,7,14,18,20,25,28,31,33,35,36,42,43,52,59,69,89,108,117,118,485]);
+    // Harvests and renewable resources have natural gaps between outputs.
+    const skipNoOutput = new Set([14, 31, 36, 59, 69]);
+    function woodStockCoversPause(b, town) {
+      if (!town.availableStock) return false;
+      const key = b.kind === 4 ? "timber" : b.kind === 89 ? "firewood" : null;
+      if (!key) return false;
+      const {rule} = metricAlert(metrics.get(key), town);
+      return stockCount(town.availableStock,stockIds[key]) > Math.max(0, rule?.lower ?? 0);
+    }
+
+    function fishInputsMissing(shops, stock) {
+      // Alerts are grouped by trade, so keep them if even one recipe could run.
+      if (!stock || !shops.length) return false;
+      const fish = {357:stockIds.eel, 358:stockIds.fish};
+      return shops.every(shop => Array.isArray(shop.recipes) && shop.recipes.length &&
+        shop.recipes.every(id => Object.hasOwn(fish,id) &&
+          (stockCount(stock,fish[id]) <= 0 || stockCount(stock,stockIds.salt) <= 0)));
+    }
+    const buildingTable = document.querySelector("#buildings");
+    const buildingSearch = document.querySelector("#building-search");
+    const folded = new Set(Array.isArray(preferences.buildingFolds) ? preferences.buildingFolds : ["inactive"]);
+    let buildings;
+    const locked = b => b.kind === 69 && b.plough === false;
+    const offSeason = b => b.seasonal && b.workers === 0;
+    const hasAnimals = b => Number.isInteger(b.animals) && b.animals >= 0 && b.animal_capacity > 0;
+    function staffing(b) {
+      if (locked(b)) return 0;
+      if (offSeason(b) || !(b.capacity > 0)) return Infinity;
+      return Math.min(b.workers / b.capacity, hasAnimals(b) ? b.animals / b.animal_capacity : 1);
+    }
+    function buildingAlert(b) {
+      if (b.paused !== false) return "";
+      if (locked(b)) return "upgrade";
+      if (offSeason(b) || typeof b.seasonal !== "boolean" || !(b.capacity > 0)) return "";
+      if (b.workers === 0) return "vacant";
+      if (b.workers > 0 && b.idle_days >= 30 && productionKinds.has(b.kind) && !skipNoOutput.has(b.kind) && !b.stocked) return "idle";
+      if (hasAnimals(b) && b.animals === 0) return "animal";
+      return "";
+    }
+    function crew(b, rank) {
+      if (!Number.isInteger(b.workers) || !(b.capacity > 0)) return "—";
+      const minimum = rank < 1 && staffing(b) === rank;
+      const familyMin = minimum && !offSeason(b) && b.workers / b.capacity === rank;
+      const role = {12:"Oxen",15:"Horses",16:"Mules"}[b.animal_role] ?? "Animals";
+      const label = b.seasonal ? '<small class="season">Seasonal</small> ' : "";
+      const vacant = buildingAlert(b) === "vacant";
+      let animal = "";
+      if (locked(b)) animal = ` <span class="${minimum ? "row-min" : ""}" role="img" aria-label="Ploughing Station required" title="Ploughing Station required">🔒</span>`;
+      else if (hasAnimals(b)) {
+        const missing = !b.paused && !offSeason(b) && b.animals === 0;
+        const animalMin = minimum && b.animals / b.animal_capacity === rank;
+        animal = ` <span title="${role}" class="animals${missing ? " missing" : ""}${animalMin ? " row-min" : ""}">${b.animals}/${b.animal_capacity}</span>`;
+      }
+      return label + `<span class="crew">(<span class="${vacant ? "empty" : ""}${familyMin ? " row-min" : ""}">${b.workers}/${b.capacity}</span>${animal})</span>`;
+    }
+
+    function renderBuildings() {
+      buildingTable.hidden = !Array.isArray(buildings);
+      if (buildingTable.hidden) return;
+      const head = buildingTable.tHead.rows[0];
+      if (head.dataset.names !== overview.tHead.rows[0].dataset.names) {
+        head.querySelectorAll(".town").forEach(cell => cell.remove());
+        overview.tHead.querySelectorAll(".town").forEach(cell => head.append(cell.cloneNode(true)));
+        head.dataset.names = overview.tHead.rows[0].dataset.names;
+        buildingTable.style.setProperty("--board-width", (192 + regions.length * 106) + "px");
+      }
+      const focus = document.activeElement.dataset.fold;
+      const query = buildingSearch.value.trim().toLowerCase();
+      const columns = regions.map(r => buildings.filter(b => b.region_id === r.id)
+        .map(b => {
+          if (!(b.idle_days >= 30)) return b;
+          if (!legacyStock && b.kind === 4 && stockCount(r.availableStock,16) == null)
+            return {...b,idle_days:undefined};
+          return woodStockCoversPause(b,r) ? {...b,stocked:true} : b;
+        }));
+      const row = (title, cells) => `<tr><th scope="row">${title}</th>${cells.map(c => `<td>${c}</td>`).join("")}</tr>`;
+      const heading = label => `<tr class="group"><th colspan="${regions.length+1}">${label}</th></tr>`;
+      const ordered = obj => Object.entries(obj).sort((a,b) => a[1].localeCompare(b[1]));
+      const count = n => n || '<span class="zero">0</span>';
+      const [issues, body] = buildingTable.tBodies;
+      const section = (key, title, rows, hint = "") => {
+        if (!rows) return "";
+        if (query && key !== "alerts") return heading(title) + rows;
+        const open = !folded.has(key);
+        return heading(`<button type="button" data-fold="${key}" aria-expanded="${open}">${title}${hint}</button>`) + (open ? rows : "");
+      };
+      const terms = query.replaceAll("’","'").split(/\s+/);
+      const catalog = [];
+      for (const [field, entries] of [["kind", workplaces], ["job", workshops]]) {
+        for (const [id, name] of ordered(entries)) {
+          const aliases = field === "kind" && ["7","52"].includes(id) ? " mine mining pit" : "";
+          const text = name.toLowerCase().replaceAll("’","'") + aliases;
+          const all = columns.map(list => list.filter(b => b[field] === +id)
+            .sort((a,b) => staffing(a) - staffing(b) || a.workers - b.workers));
+          catalog.push({field, name, all, matches: terms.every(term => text.includes(term))});
+        }
+      }
+      const issueList = items => items.length ? `<span class="issue-list">${items.join("")}</span>` : "";
+      const collapsed = regions.map(r => mineEvents.filter(e => e.region_id === r.id));
+      let alerts = collapsed.some(events => events.length) ? row("Mine collapsed", collapsed.map((events,i) =>
+        issueList(events.map(e => {
+          if (!e.location) return '<span class="issue">1</span>';
+          const label = e.phase==="rebuilding" ? "Rebuilding" : "Rubble";
+          return `<button type="button" class="open-shop" data-source="collapse" data-town="${i}" data-kind="${Number(e.kind)}"
+            data-mine="${escapeHtml(e.location.split(":").slice(-2).join(":"))}" title="View location and history">
+            <span class="issue"><small><u>${label}</u><br>${escapeHtml(e.crew?.[0] || workplaces[e.kind])}</small></span></button>`;
+        })))) : "";
+      const priorities = ["idle","vacant","upgrade","animal"];
+      const alertRows = [], active = [], inactive = [];
+      let paused = "", artisans = "", unknown = "";
+      const cell = (list, i, source, rank) => {
+        if (!list.length) return count(0);
+        const kind = list[0].kind;
+        const content = list.length + " " + list.map(b => crew(b, rank) + (b.stocked
+          ? ` <small class="season" title="Days without output · Stock available">${b.idle_days}d${b.output_source === "live" ? "" : " Save"}</small>` : "")).join(" ");
+        if (!productionKinds.has(kind)) return content;
+        return `<button type="button" class="open-shop shop-count" data-kind="${kind}" data-town="${i}" data-source="${source}"
+          title="${workplaces[kind]} · ${escapeHtml(regions[i][0])} · View production for all buildings">${content}</button>`;
+      };
+      for (const {field, name, all, matches} of catalog) {
+        if (!all.some(list => list.length)) {
+          if (matches) inactive.push({name, html:row(name, columns.map(() => count(0)))});
+          continue;
+        }
+        if (field === "job") {
+          const link = (i, body, alert = false) => `<button type="button" class="open-shop ${alert ? "" : "shop-count"}"
+            data-job="${all[i][0].job}" data-town="${i}" data-source="${alert ? "alert" : "count"}"
+            aria-label="${name} · ${escapeHtml(regions[i][0])} · ${all[i].length} workshops${alert ? ", no output" : ""}">${body}</button>`;
+          const delays = regions.map((town, i) => (town.workshopAlerts ?? [])
+            .filter(alert => alert.job === all[i][0]?.job && Number.isSafeInteger(alert.days) && alert.days >= 20)
+            .sort((a,b) => b.days - a.days));
+          const missing = regions.map((town,i) => delays[i][0]?.job === 74 && fishInputsMissing(all[i], town.availableStock));
+          const idle = delays.map((list,i) => missing[i] ? [] : list);
+          if (idle.some(list => list.length)) {
+            const saveOnly = idle.flat().every(alert => alert.source !== "live");
+            const cells = idle.map((list, i) => !list.length ? "" : link(i, issueList([
+              `<span class="crew" title="Workshops without output / total">${list.length}/${all[i].length}</span>`,
+              ...list.map(alert => {
+                const note = alert.minimum ? "Since first observed without output" : "Since last recorded output";
+                const suffix = !saveOnly && alert.source !== "live" ? " Save" : "";
+                return `<span class="issue idle" title="${note}">${alert.minimum ? "≥" : ""}${alert.days}d${suffix}</span>`;
+              })
+            ]), true));
+            alertRows.push({rank:0, html:row(name + " · No output" + (saveOnly ? " (Save)" : ""), cells)});
+          }
+          if (matches) artisans += row(name, all.map((list,i) => list.length ? link(i,
+            list.length + (missing[i] ? ` <small class="season" title="Check available fish or eel and salt">No inputs · ${delays[i].map(a => (a.minimum ? "≥" : "") + a.days + "d" + (a.source === "live" ? "" : "&nbsp;Save")).join(", ")}</small>` : "")) : count(0)));
+          continue;
+        }
+        const problems = all.map(list => list.filter(buildingAlert));
+        const reasons = problems.flat().map(buildingAlert);
+        if (reasons.length) {
+          const label = reasons.includes("idle") ? " · No output" : reasons.includes("upgrade") ? " · Needs plough" : "";
+          const cells = problems.map((list,i) => issueList(list.map(b => {
+            const reason = buildingAlert(b);
+            const item = {14:"Iron",145:"Salt",146:"Clay"}[b.item] ?? productName(b.item);
+            const note = reason === "idle" ? `<small>${item} · ${Number(b.idle_days)}d${b.output_source === "live" ? "" : " · Save"}</small> ` : "";
+            const badge = `<span class="issue ${reason}">${note}${crew(b)}</span>`;
+            if (reason!=="idle") {
+              if (!b.location || b.kind === 115) return badge;
+              return `<button type="button" class="open-shop" data-site="${escapeHtml(b.location)}" data-town="${i}" title="Show on map" aria-label="Show ${escapeHtml(name)} on map">${badge}</button>`;
+            }
+            return `<button type="button" class="open-shop" data-source="alert" data-town="${i}" data-kind="${b.kind}"
+              data-mine="${escapeHtml((b.location ?? "").split(":").slice(-2).join(":"))}" title="${[7,52].includes(b.kind) ? "Inspect mine and event history" : "View production"}">${badge}</button>`;
+          })));
+          alertRows.push({rank:Math.min(...reasons.map(r => priorities.indexOf(r))), html:row(name + label, cells)});
+        }
+        if (!matches) continue;
+        const unavailable = all.map(list => list.filter(b => typeof b.paused !== "boolean"));
+        if (unavailable.some(list => list.length))
+          unknown += row(name, unavailable.map(list => list.length ? list.length + " —" : ""));
+        const stopped = all.map(list => list.filter(b => b.paused === true));
+        if (stopped.some(list => list.length)) paused += row(name, stopped.map((list,i) => list.length ? cell(list,i,"paused") : ""));
+        const running = all.map(list => list.filter(b => b.paused === false));
+        if (running.some(list => list.length)) {
+          const rank = Math.min(...running.flat().map(staffing));
+          active.push({rank, html:row(name, running.map((list,i) => cell(list,i,"active",rank)))});
+        }
+      }
+      const ranked = rows => rows.sort((a,b) => a.rank - b.rank).map(r => r.html).join("");
+      alerts += ranked(alertRows);
+
+      for (const choice of ["backyard","animal","fruit","vegetable"]) {
+        const totals = regions.map(r => (mapData?.map_sites ?? []).filter(site =>
+          site.region_id === r.id && site.needs_choice === choice).length);
+        if (totals.some(Boolean)) alerts += row("Select "+choice, totals.map((n,i) =>
+          n ? '<button type="button" class="choice-count" data-choice="'+choice+'" data-town="'+i+'">'+n+'</button>' : ""));
+      }
+      issues.hidden = !alerts;
+      issues.innerHTML = section("alerts", "Active alerts", alerts);
+      const key = '<small class="crew-key">Families <span class="animals">Animals</span></small>';
+      const content = section("paused","Paused buildings",paused) +
+        section("active","Active buildings",ranked(active),key) +
+        section("unknown","Staffing unavailable",unknown) +
+        section("job","Artisan Workshops",artisans) +
+        section("inactive","Inactive buildings",inactive.sort((a,b) => a.name.localeCompare(b.name)).map(r => r.html).join(""));
+      body.innerHTML = content || `<tr class="no-results"><td colspan="${regions.length+1}">No matching buildings</td></tr>`;
+      if (focus) buildingTable.querySelector(`[data-fold="${focus}"]`)?.focus({preventScroll:true});
+    }
+    buildingSearch.addEventListener("input", renderBuildings);
+    buildingTable.addEventListener("click", event => {
+      const target = event.target.closest(".open-shop[data-source]");
+      if (target) return openWorkshop(target);
+      const field = event.target.closest("[data-fold]")?.dataset.fold;
+      if (!field) return;
+      if (folded.has(field)) folded.delete(field);
+      else folded.add(field);
+      savePreferences();
+      renderBuildings();
+    });
+
+    const shopDialog = document.querySelector("#workshop");
+    const shopList = document.querySelector("#shop-list");
+    const shopCaption = document.querySelector("#shop-caption");
+    const shopControls = document.querySelector("#shop-controls");
+    const shopSummary = document.querySelector("#shop-summary");
+    const productNames = Object.fromEntries(Object.values(materialGroups).flat().map(([key,name]) => [stockIds[key],name]));
+    const productName = id => productNames[id] ?? `Item ${Number(id)}`;
+    let shopView;
+    async function openWorkshop(button) {
+      const {town, job, kind, source, mine} = button.dataset;
+      const region = regions[town];
+      shopView?.request.abort();
+      const view = shopView = {request:new AbortController(),key:region.key, job, kind, source, mine, span:30, name:kind ? workplaces[kind] : workshops[job]};
+      document.querySelector("#shop-title").textContent = view.name + " · " + region[0];
+      shopControls.hidden = true;
+      shopSummary.replaceChildren();
+      shopList.replaceChildren();
+      shopCaption.textContent = "Reading saved production…";
+      shopDialog.showModal();
+      if (source==="collapse") {
+        const event = mineEvents.find(e=>e.location===region.id+":"+mine);
+        if (!event) { shopCaption.textContent = "Reopen the current alert."; return; }
+        shopCaption.textContent = [event.phase==="rebuilding" ? "Rebuilding" : "Collapsed",
+          event.item ? productName(event.item) : "", "Location "+mine.replace(":",", "),
+          event.savedDay ? "Saved "+fullChartLabel(chartDate(event.savedDay)) : "No matching save"].filter(Boolean).join(" · ");
+        shopList.innerHTML = '<article>'+minePanel({key:mine,phase:event.phase,events:event.events,diagnostics:{crew:event.crew}})+'</article>';
+        return;
+      }
+      try {
+        const query = new URLSearchParams({region:region.id, ...(kind ? {kind} : {job})});
+        query.set("session", activeSession ?? "");
+        const response = await fetch("/api/workshops?" + query, {signal:view.request.signal});
+        if (!response.ok) throw Error();
+        const data = await response.json();
+        if (shopView !== view) return;
+        if (data?.liveMines?.length) {
+          shopCaption.textContent = "Live output · No matching save for charts or family names.";
+          shopList.innerHTML = data.liveMines.map(s=>"<article>"+minePanel(s)+"</article>").join("");
+          shopList.querySelector(".mine-panel.current")?.scrollIntoView({block:"nearest"});
+          return;
+        }
+        if (!data?.shops?.length) {
+          const current = buildings?.filter(b=>b.region_id===region.id && b.live_output &&
+            (job ? b.job===Number(job) : b.kind===Number(kind))) ?? [];
+          if (current.length) {
+            shopCaption.textContent = "Live output · Save the game and reopen for charts.";
+            shopList.innerHTML = current.map(b=>`<article><div class="shop-info"><h3>${view.name} · ${escapeHtml(b.location.split(":").slice(-2).join(", "))}</h3>
+              <span data-production="${escapeHtml(b.location.slice(region.id.length+1))}"></span></div></article>`).join("");
+            updateLiveOutput();
+            return;
+          }
+          shopCaption.textContent = "No matching building records. Save the game and reopen this view.";
+          return;
+        }
+        view.data = data;
+        if (source === "alert") {
+          const selected = data.shops.find(shop => mine && shop.key === mine);
+          const affected = selected ? [selected] : data.shops.filter(shop =>
+            shop.last == null || data.elapsed - shop.last >= (job ? 20 : 30));
+          const records = (affected.length ? affected : data.shops).flatMap(shop => shop.output);
+          view.span = [30,90,365].find(span => records.some(([age,,qty]) => age < span && qty > 0)) ?? 365;
+        }
+        const ids = [...new Set(data.shops.flatMap(s => [...s.recipes.map(r => r.output), ...s.output.map(row => row[1])]))]
+          .sort((a,b) => a-b);
+        const palette = ["var(--accent)", "var(--teal)", "#b593de", "#d7826a", "#719bcd", "#99ae67"];
+        view.colors = new Map(ids.map((id,i) => [id, palette[i % palette.length]]));
+        shopControls.hidden = false;
+        renderWorkshops();
+        shopList.scrollTop = 0;
+        shopList.querySelector(".mine-panel.current")?.closest("article").scrollIntoView({block:"nearest"});
+      } catch {
+        if (shopView === view) shopCaption.textContent = "Workshop history unavailable. Close and reopen to retry.";
+      }
+    }
+
+    function productLabel(id, prefix = "") {
+      return `<span class="recipe-name"><i style="--swatch:${shopView.colors.get(id)}"></i>${prefix}${productName(id)}</span>`;
+    }
+
+    function recipeTable(shop, counts) {
+      const {totals,kind} = shopView;
+      const hasInputs = !kind || shop.recipes.some(r => r.inputs.length);
+      const recipes = shop.recipes.map((recipe,i) => ({...recipe, priority:i+1}));
+      // Include earlier output even when that recipe has since been disabled.
+      for (const output of counts.keys()) {
+        if (!recipes.some(r => r.output === output)) recipes.push({output,inputs:[]});
+      }
+      if (!recipes.length) return kind ? "<small>No product recorded in this save.</small>" : "<small>No active recipes in this save.</small>";
+      const shown = new Set();
+      const rows = recipes.map(({inputs,output,priority}) => {
+        const n = counts.get(output) ?? 0;
+        const total = totals.get(output);
+        const share = total ? Math.round(100*n/total) + "%" : "—";
+        const repeated = shown.has(output);
+        shown.add(output);
+        const title = productLabel(output, priority && !kind ? priority+". " : "") +
+          (priority ? "" : "<small>Earlier output</small>");
+        const span = Math.max(1,inputs.length);
+        const contribution = repeated ? `<td colspan="2" rowspan="${span}">Same product</td>` :
+          `<td class="output-count" rowspan="${span}">${shop.first == null ? "—" : n}</td>
+           <td class="share" rowspan="${span}">${shop.first == null ? "—" : share}</td>`;
+        return (inputs.length ? inputs : [null]).map((id,j) => `<tr>
+          ${j ? "" : `<td rowspan="${span}">${title}</td>`}
+          ${hasInputs ? `<td class="input-name">${id == null ? (priority ? "Unknown" : "—") : productName(id)}</td>` : ""}
+          <td class="on-site">${hasInputs && id == null ? "—" : shop.inventory[id ?? output] ?? 0}</td>
+          ${j ? "" : contribution}</tr>`).join("");
+      }).join("");
+      return `<table aria-label="Production by product"><thead><tr><th>${kind ? "Product" : "Recipe"}</th>${hasInputs ? "<th>Input</th>" : ""}
+        <th style="text-align:right" title="${hasInputs ? "Input" : "Output"} in the building at save">On site</th><th>Produced</th><th title="Share of this product across the displayed buildings">Share</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    function updateShopStock() {
+      if (!shopDialog.open || !shopView?.data) return;
+      const region = regions.find(r => r.key === shopView.key);
+      if (!region) return shopDialog.close();
+      const {data,totals,colors,kind} = shopView;
+      const hasInputs = !kind || data.shops.some(s => s.recipes.some(r => r.inputs.length));
+      const stock = region.totalStock;
+      const rows = [...colors.keys()].map(output => {
+        const inputs = new Map();
+        let active = false;
+        for (const shop of data.shops) for (const recipe of shop.recipes) {
+          if (recipe.output !== output) continue;
+          active = true;
+          for (const id of recipe.inputs) {
+            const reserve = recipe.reserve == null ? "?" : recipe.reserve[id] ?? "—";
+            inputs.set(id + "/" + reserve, {id,reserve});
+          }
+        }
+        if (!active && !totals.has(output)) return "";
+        const limit = data.limits[output];
+        const quantity = stockCount(stock,output);
+        const reached = limit != null && quantity >= limit;
+        const note = reached ? '<small class="limited">Limit reached</small>' : "";
+        const items = inputs.size ? [...inputs.values()] : [{}];
+        return items.map(({id,reserve},i) => {
+          const amount = stockCount(stock,id);
+          const status = id == null || amount == null ? "" : !amount ? "Out of stock" :
+            amount < reserve ? "Below reserve" : amount === reserve ? "At reserve" : "";
+          const warning = status ? `<small class="${amount ? "limited" : "missing"}">${status}</small>` : "";
+          return `<tr>${i ? "" : `<td rowspan="${items.length}">${productLabel(output)}${note}</td>`}
+            ${hasInputs ? `<td class="input-name">${id == null ? (active ? "Unknown" : "—") : productName(id)}${warning}</td>
+            <td class="town-stock">${id == null ? "—" : amount ?? "—"}</td><td>${reserve ?? "—"}</td>` : ""}
+            ${i ? "" : `<td class="output-stock" rowspan="${items.length}">${quantity ?? "—"}</td><td rowspan="${items.length}">${limit ?? "—"}</td>`}
+            ${i ? "" : `<td class="output-count" rowspan="${items.length}">${totals.get(output) ?? 0}</td>`}</tr>`;
+        }).join("");
+      }).join("");
+      shopSummary.innerHTML = rows ? `<table aria-label="Regional inputs and total workshop production"><thead><tr>
+        <th>Product</th>${hasInputs ? "<th>Input</th><th>Town stock</th><th>Reserve</th>" : ""}<th style="text-align:right">Output stock</th><th title="Production limit">Limit</th><th>Produced</th></tr></thead><tbody>${rows}</tbody></table>` : "";
+    }
+
+    function outputText(output) {
+      if (!output) return "Last output unavailable";
+      const age = output.days===0 ? "today" : output.days===1 ? "yesterday" : Number(output.days)+" days ago";
+      return "Last "+productName(output.item)+" output "+age+(output.limit!=null ? " · Limit "+Number(output.limit) : "");
+    }
+
+    function updateLiveOutput() {
+      if (!shopDialog.open || !shopView || shopView.source==="collapse") return;
+      const region = regions.find(r=>r.key===shopView.key);
+      for (const row of shopList.querySelectorAll("[data-production]")) {
+        const live = buildings?.find(b=>b.location===region?.id+":"+row.dataset.production &&
+          (shopView.job ? b.job===Number(shopView.job) : b.kind===Number(shopView.kind)));
+        const output = live?.live_output;
+        row.textContent = output ? "Live · "+output.days+"d · "+productName(output.item) : row.dataset.saved || "Last output unavailable";
+        row.classList.toggle("limited",output ? output.days >= (shopView.job ? 20 : 30) : row.dataset.warning==="true");
+      }
+      for (const row of shopList.querySelectorAll("[data-mine-output]")) {
+        const live = buildings?.find(b=>b.kind===Number(shopView.kind) && b.location===region?.id+":"+row.dataset.mineOutput);
+        row.textContent=outputText(live?.live_output);
+      }
+    }
+
+    function minePanel(shop) {
+      if (!["7","52"].includes(shopView.kind)) return "";
+      const selected = shop.key && shop.key===shopView.mine;
+      const d = shop.diagnostics;
+      const e = shop.evidence;
+      const crew = d?.crew?.map(escapeHtml).join(", ") || "Family unknown";
+      const range = ([min,max]) => min===max ? min : min+"–"+max;
+      const wear = [6,17].map(id=>{
+        const n = d?.durability?.[id];
+        return `<span class="${n<=0 ? "limited" : ""}">${productName(id)} ${n ?? "—"}</span>`;
+      }).join("");
+      const deliveries = (d?.deliveries ?? []).map(t=>`<span>Assigned to fetch ${productName(t.item)} · ${escapeHtml(t.name)}</span>`).join("");
+      const log = (shop.events ?? []).map(t=>`<li><time>${fullChartLabel(chartDate(t.day))}</time> ${t.previous?"Before load · ":""}${escapeHtml(t.event)}</li>`).join("");
+      const state = shop.phase ? (shop.phase==="rebuilding" ? "Rebuilding" : "Collapsed") :
+        shop.maintenance ? "Maintenance · "+escapeHtml(shop.maintenance) : "";
+      const tasks = shop.tasks ?? d?.tasks ?? [];
+      const mining = tasks.filter(t=>t===65 || t===27).length;
+      return `<details class="mine-panel${selected ? " current" : ""}" ${selected || !shopView.mine ? "open" : ""}>
+        <summary>${selected ? "Selected mine · " : ""}<strong>${d ? crew : "Location "+escapeHtml(shop.key)}</strong>${d?" · Family at save":""} · Diagnostics</summary>
+        ${shop.phase ? "" : `<div><strong>Live</strong><span data-mine-output="${escapeHtml(shop.key)}">${escapeHtml(outputText(shop.liveOutput))}</span></div>`}
+        ${state ? `<div><strong>At opening</strong><span class="${shop.phase || ["Pending","Unmaintained"].includes(shop.maintenance) ? "limited" : ""}">${state}</span></div>` : ""}
+        ${tasks.length ? `<div><strong>Tasks at ${shop.tasks ? "opening" : "save"}</strong><span>Mining ${mining}/${tasks.length}</span><span>No task ${tasks.filter(t=>t===0).length}</span><span>Other ${tasks.filter(t=>![0,27,65].includes(t)).length}</span></div>` : ""}
+        ${shopView.source==="collapse" || !d ? "" : `<div><strong>Durability at save</strong>${wear}${deliveries}</div>`}
+        ${e ? `<div><strong>Town stock · last ${e.span}d without output</strong><span>Tools ${range(e.tools)}</span>
+          <span>Planks ${range(e.planks)}</span>${e.stock ? `<span>${productName(e.item)} ${range(e.stock)}</span>` : ""}
+          ${e.produced!=null ? `<span>Town produced ${e.produced} ${productName(e.item)}</span>` : ""}</div>` : ""}
+        <div><strong>Events at opening</strong><span>${shop.staffedSince!=null ?
+          "Staffed since "+fullChartLabel(chartDate(shop.staffedSince))+" (observed)" : "Earlier activity unknown before tracking starts"} · Newest first</span></div>
+        ${log ? `<ol>${log}</ol>` : "<small>No observations for this mine yet.</small>"}
+        </details>`;
+    }
+
+    function renderWorkshops() {
+      const {data,span,name,colors,kind} = shopView;
+      const bins = span === 365 ? 12 : span;
+      const periods = Array.from({length:bins}, (_,i) => {
+        const start = data.day - span + 1 + Math.round(i * span / bins);
+        const end = data.day - span + Math.round((i+1) * span / bins);
+        const label = chartLabel(chartDate(start));
+        return {start,end,label,detail:start === end ? fullChartLabel(chartDate(end)) : label + " – " + fullChartLabel(chartDate(end))};
+      });
+      let scale = 1;
+      shopView.totals = new Map();
+      const series = data.shops.map(shop => {
+        const counts = new Map();
+        const points = periods.map(p => ({total:0, amounts:new Map(),
+          unknown:shop.first == null || data.elapsed - data.day + p.end < shop.first,
+          partial:shop.first != null && data.elapsed - data.day + p.start < shop.first}));
+        for (const [age,item,qty] of shop.output) {
+          if (age >= span) continue;
+          counts.set(item,(counts.get(item) ?? 0) + qty);
+          shopView.totals.set(item,(shopView.totals.get(item) ?? 0) + qty);
+          const p = points[periods.findIndex(bin => bin.end >= data.day - age)];
+          p.amounts.set(item,(p.amounts.get(item) ?? 0) + qty);
+          p.total += qty;
+          scale = Math.max(scale,p.total);
+        }
+        return {points,counts};
+      });
+      shopControls.querySelectorAll("[data-span]").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.span) === span));
+      const hasGaps = series.some(({points}) => points.some(p => p.unknown || p.partial));
+      shopCaption.textContent = `${data.shops.length} ${kind ? "building" : "plot"}${data.shops.length === 1 ? "" : "s"} · Oldest first · Saved ${fullChartLabel(chartDate(data.day))}${data.age ? " ("+data.age+"d behind at opening)" : ""} · Town stocks live · On site and limits at save` +
+        (kind === "20" ? " · Mill dates aligned to regional records (−1d)" : "") +
+        (hasGaps ? " · Partial history from first output" : "");
+      shopList.innerHTML = data.shops.map((shop,i) => {
+        const {points,counts} = series[i];
+        const total = points.reduce((n,p) => n+p.total,0);
+        const days = data.elapsed - (shop.last ?? shop.since);
+        const last = shop.last == null ? (kind ? "No recorded output" : `No recorded output · ≥${days}d`) :
+          days ? `Last output ${days}d before save` : "Produced on save day";
+        const savedText = escapeHtml((shop.state ? shop.state+" · " : "")+last);
+        const liveAttrs = shop.key && !["7","52"].includes(kind)
+          ? `data-production="${escapeHtml(shop.key)}" data-saved="${savedText}" data-warning="${!kind && days>=20}"` : "";
+        const bars = points.map((p,j) => {
+          const amounts = [...colors.keys()].filter(id => p.amounts.has(id));
+          const detail = p.unknown ? "No history" : (amounts.map(id => `${productName(id)} ${p.amounts.get(id)}`).join(" · ") || "0 produced") +
+            (p.partial ? " · Partial" : "");
+          const stacks = amounts.map(id => `<span style="height:${100*p.amounts.get(id)/scale}%;background:${colors.get(id)}"></span>`).join("");
+          return `<button type="button" class="shop-bar${p.unknown ? " unknown" : ""}" data-bin="${j}"
+            aria-label="${periods[j].detail} · ${detail}" tabindex="${j===bins-1 ? 0 : -1}">${stacks}</button>`;
+        }).join("");
+        const description = shop.first == null ? "No production history" : span === 365 ? "Production · 12 periods" : "Daily production";
+        const labels = [0,1,2,3].map(n => `<span>${chartLabel(chartDate(data.day - span + 1 + Math.round(n*(span-1)/3)))}</span>`).join("");
+        return `<article><div class="shop-info"><h3>${name} #${i+1}</h3><span>${shop.families} ${shop.families === 1 ? "family" : "families"}</span>
+          ${shop.oxen != null ? `<span>Oxen · ${shop.oxen}</span>` : ""}
+          ${shop.inferred ? "<span>Town inferred from counts</span>" : ""}
+          <span ${liveAttrs} class="${!kind && days>=20 ? "limited" : ""}">${savedText}</span>
+          ${kind && shop.recipes.length > 1 ? "" : `<strong>${shop.first == null ? "—" : total} produced</strong>`}</div>
+          <div class="shop-chart"><span class="bar-readout" data-default="${description}">${description}</span>
+          <div class="shop-plot" data-scale="${scale}">${bars}</div><div class="bar-labels">${labels}</div></div>
+          <div class="shop-inputs">${recipeTable(shop,counts)}</div>${minePanel(shop)}</article>`;
+      }).join("");
+      updateShopStock();
+      updateLiveOutput();
+    }
+
+    function highlightShopBars(index) {
+      shopList.querySelectorAll(".shop-chart").forEach(chart => {
+        chart.querySelector(".selected")?.classList.remove("selected");
+        const bar = chart.querySelector(".shop-plot").children[index];
+        bar?.classList.add("selected");
+        const readout = chart.querySelector(".bar-readout");
+        readout.textContent = bar?.getAttribute("aria-label") ?? readout.dataset.default;
+      });
+    }
+    for (const type of ["pointerover","focusin"]) shopList.addEventListener(type, event => {
+      highlightShopBars(event.target.closest("[data-bin]")?.dataset.bin);
+    });
+    shopList.addEventListener("pointerleave", () => highlightShopBars());
+    shopList.addEventListener("keydown", event => {
+      const bar = event.target.closest("[data-bin]");
+      if (!bar || !["ArrowLeft","ArrowRight"].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === "ArrowLeft" ? bar.previousElementSibling : bar.nextElementSibling;
+      if (next) { bar.tabIndex = -1; next.tabIndex = 0; next.focus(); }
+    });
+    shopControls.addEventListener("click", event => {
+      if (!event.target.dataset.span) return;
+      shopView.span = Number(event.target.dataset.span);
+      renderWorkshops();
+    });
+    document.querySelector("#shop-close").onclick = () => shopDialog.close();
+    shopDialog.addEventListener("close", () => {
+      if (!shopView || shopDialog.open) return;
+      const {key,job,kind,source} = shopView;
+      shopView.request.abort();
+      shopView = null;
+      const index = regions.findIndex(r => r.key === key);
+      const selector = `[data-${kind ? "kind" : "job"}="${kind ?? job}"][data-town="${index}"]`;
+      (buildingTable.querySelector(selector+`[data-source="${source}"]`) ??
+        buildingTable.querySelector(selector) ?? buildingSearch).focus({preventScroll:true});
+    });
+
+    function mineAlertRow() {
+      if (Array.isArray(buildings)) return "";
+      if (!fresh) return "";
+      const cells = regions.map((region, index) => {
+        const count = mineEvents.filter(event => event.region_id === region.id && !dismissedMines.has(noticeKey(event))).length;
+        if (!count) return "<td></td>";
+        const name = escapeHtml(region[0]);
+        const label = count === 1 ? "Mine collapsed" : `${count} mines collapsed`;
+        return `<td><button class="value mine-dismiss" type="button" data-alert data-dismiss-mine="${index}" aria-label="Dismiss: ${label} in ${name}">${count} · Dismiss</button></td>`;
+      });
+      if (cells.every(cell => cell === "<td></td>")) return "";
+      return `<tr class="mine-alert"><td class="pin-column"></td><th class="metric-column" scope="row">Mine collapsed</th>${cells.join("")}</tr>`;
+    }
+
+    let latestPin, draggedPin;
+
+    function render() {
+      const townHead = overview.tHead.rows[0];
+      const names = regions.map(region => [region[0], region.settled]);
+      if (JSON.stringify(names) !== townHead.dataset.names) {
+        townHead.querySelectorAll(".town").forEach(cell => cell.remove());
+        const towns = names.map(([name, settled]) => `<th scope="col" class="town">${escapeHtml(name)}${settled === false ? '<span class="unsettled">Unsettled</span>' : ""}</th>`).join("");
+        townHead.insertAdjacentHTML("beforeend", towns);
+        townHead.dataset.names = JSON.stringify(names);
+      }
+      renderBuildings();
+      const heading = title => `<tr class="group"><th colspan="${regions.length + 2}">${title}</th></tr>`;
+      const query = search.value.trim().toLowerCase();
+      const activeRows = query ? "" : mineAlertRow() + [...metrics.values()]
+        .filter(metric => regions.some(region => metricAlert(metric, region).side))
+        .map(metric => metricRow(metric, "alerts")).join("");
+      alertBody.hidden = !activeRows;
+      alertBody.innerHTML = activeRows ? heading("Active alerts") + activeRows : "";
+      updateAlertPosition();
+      if (query) {
+        const terms = query.split(/\s+/);
+        const rows = [...metrics.values()]
+          .filter(metric => terms.every(term => metric.label.toLowerCase().includes(term)))
+          .map(metric => metricRow(metric, "search")).join("");
+        const empty = `<tr class="no-results"><td colspan="${regions.length + 2}">No matching metrics</td></tr>`;
+        metricsBody.innerHTML = rows || empty;
+        return;
+      }
+      const pinnedRows = [...pins].filter(id => metrics.has(id)).map(id => metricRow(metrics.get(id), "pinned")).join("");
+      const pinnedGroup = pinnedRows ? heading("Pinned metrics") + pinnedRows : "";
+      const sections = groups.map(group => heading(group.title) + group.metrics.map(([id]) => {
+        const children = expanded.has(id) ? metricChildren[id] ?? [] : [];
+        const note = expanded.has(id) && familyNotes[id]
+          ? `<tr><td class="metric-note" colspan="${regions.length + 2}">${familyNotes[id]}</td></tr>` : "";
+        return metricRow(metrics.get(id), "overview") +
+          note + children.filter(([child]) => !child.startsWith("familiesLevel") ||
+            regions.some(town => town[metrics.get(child).index] > 0))
+            .map(([child]) => metricRow(metrics.get(child), "overview", true)).join("");
+      }).join("")).join("");
+      metricsBody.innerHTML = pinnedGroup + sections;
+      if (latestPin) {
+        // Continue the flash from its original start time when a live snapshot rebuilds the table.
+        const elapsed = performance.now() - latestPin.startedAt;
+        if (elapsed < 900) {
+          const label = metricsBody.querySelector(`[data-section="pinned"] .metric[data-metric="${latestPin.id}"] .metric-label`);
+          if (label) {
+            label.style.setProperty("--pin-animation-delay", `${-elapsed}ms`);
+            label.dataset.newPin = "";
+          }
+        }
+      }
+    }
+
+    search.addEventListener("input", render);
+
+    metricsBody.addEventListener("dragstart", event => {
+      const label = event.target.closest('.metric-label[draggable="true"]');
+      if (!label || !event.dataTransfer) return;
+      const id = label.closest(".metric").dataset.metric;
+      draggedPin = { id, refresh: false };
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("application/x-manor-analytics-pin", id);
+      label.addEventListener("dragend", () => {
+        const refresh = draggedPin?.refresh;
+        draggedPin = undefined;
+        if (refresh) refreshTable();
+      }, { once: true });
+    });
+
+    for (const type of ["dragover", "drop"]) {
+      metricsBody.addEventListener(type, event => {
+        const row = event.target.closest('tr[data-section="pinned"]');
+        if (!draggedPin || !row) return;
+        event.preventDefault();
+        if (type === "dragover") {
+          event.dataTransfer.dropEffect = "move";
+          return;
+        }
+        const target = row.querySelector(".metric").dataset.metric;
+        const { id } = draggedPin;
+        if (target === id) return;
+        const bounds = row.getBoundingClientRect();
+        const after = event.clientY >= bounds.top + bounds.height / 2;
+        const order = [...pins];
+        const from = order.indexOf(id);
+        order.splice(from, 1);
+        const to = order.indexOf(target) + Number(after);
+        if (to === from) return;
+        order.splice(to, 0, id);
+        pins = new Set(order);
+        savePreferences();
+        draggedPin.refresh = true;
+      });
+    }
+
+    overview.addEventListener("click", event => {
+      const dismissMine = event.target.closest("[data-dismiss-mine]");
+      if (dismissMine) {
+        const id = regions[dismissMine.dataset.dismissMine].id;
+        for (const event of mineEvents) {
+          if (event.region_id === id) dismissedMines.add(noticeKey(event));
+        }
+        savePreferences();
+        render();
+        (overview.querySelector("[data-dismiss-mine]") ?? overview).focus({ preventScroll: true });
+        return;
+      }
+      const action = event.target.closest("[data-pin], [data-expand]");
+      if (action) {
+        const { pin, expand } = action.dataset;
+        const id = pin ?? expand;
+        const items = pin ? pins : expanded;
+        let section = action.closest("tr").dataset.section;
+        if (items.has(id)) items.delete(id);
+        else {
+          items.add(id);
+          if (pin) latestPin = { id, startedAt: performance.now() };
+          if (pin && section === "search") {
+            search.value = "";
+            section = "pinned";
+          }
+        }
+        savePreferences();
+        render();
+        const selector = pin ? `[data-pin="${id}"]` : `[data-expand="${id}"]`;
+        (overview.querySelector(`[data-section="${section}"] ${selector}`) ??
+          overview.querySelector(selector) ?? overview.querySelector(".metric"))?.focus();
+        return;
+      }
+      const trigger = event.target.closest("[data-metric]");
+      if (!trigger) return;
+      openEditor(trigger.dataset.metric, trigger.dataset.town, trigger.closest("tr").dataset.section);
+    });
+
+    const regionPicker = document.querySelector("#region-picker");
+    const regionLinks = document.querySelector("#region-links");
+    function showRegions() {
+      regionPicker.hidden = !liveMode || selection.town != null || !regions.length;
+      if (regionPicker.hidden) return;
+      const focused = document.activeElement;
+      regionLinks.replaceChildren(...regions.map(region => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "control";
+        button.dataset.key = region.key;
+        button.innerHTML = '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2 2v15h16M5 12l4-5 4 3 5-7"/></svg>';
+        button.append(region[0]);
+        button.onclick = () => {
+          const index = regions.findIndex(current => current.key === region.key);
+          if (index >= 0) openEditor(selection.id, String(index), selection.section);
+        };
+        return button;
+      }));
+      if (focused.dataset.key) Array.from(regionLinks.children).find(button =>
+        button.dataset.key === focused.dataset.key)?.focus({ preventScroll: true });
+    }
+
+    function openEditor(id, town, section) {
+      const { label, unit } = metrics.get(id);
+      const name = regions[town]?.[0];
+      const key = regions[town]?.key ?? name;
+      selection = { id, town, name, key, section };
+      showRegions();
+      const own = key && Object.hasOwn(regionAlerts, key) && regionAlerts[key][id];
+      const rule = own || columnAlerts[id];
+      document.querySelector("#editor-title").textContent = `${label} · ${name || "All towns"}`;
+      document.querySelector("#scope").textContent = name
+        ? (own ? "Custom alert for this region." : "Inherits the shared alert until you save a custom rule.")
+        : "Applies to current and future towns without a custom alert for this metric.";
+      lowerInput.value = rule?.lower ?? "";
+      upperInput.value = rule?.upper ?? "";
+      lowerInput.placeholder = upperInput.placeholder = unit === "%" ? "Off (%)" : "Off";
+      document.querySelector("#reset").textContent = name ? "Use shared alert" : "Clear shared alert";
+      message.textContent = "";
+      if (!editor.open) editor.showModal();
+      editor.scrollTop = 0;
+      openHistory(id, name);
+      (regionPicker.hidden ? lowerInput : regionLinks.firstElementChild).focus({ preventScroll: true });
+    }
+
+    function finishEdit() {
+      historyRequest?.abort();
+      editor.close();
+      const { id, town, section } = selection;
+      const target = `[data-metric="${id}"]${town == null ? ":not([data-town])" : `[data-town="${town}"]`}`;
+      (overview.querySelector(`[data-section="${section}"] ${target}`) ?? overview.querySelector(target) ?? overview)
+        .focus({ preventScroll: true });
+    }
+
+    document.querySelector("#alert-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const lower = lowerInput.value === "" ? null : lowerInput.valueAsNumber;
+      const upper = upperInput.value === "" ? null : upperInput.valueAsNumber;
+      if (lower !== null && upper !== null && lower >= upper) {
+        message.textContent = "The upper threshold must be greater than the lower threshold.";
+        return;
+      }
+      const { id, key } = selection;
+      if (key) (regionAlerts[key] ??= {})[id] = { lower, upper };
+      else if (lower === null && upper === null) delete columnAlerts[id];
+      else columnAlerts[id] = { lower, upper };
+      savePreferences();
+      render();
+      evaluateAlerts(false);
+      finishEdit();
+    });
+
+    document.querySelector("#reset").addEventListener("click", () => {
+      const { id, key } = selection;
+      if (key) {
+        if (Object.hasOwn(regionAlerts, key)) delete regionAlerts[key][id];
+      } else {
+        delete columnAlerts[id];
+      }
+      savePreferences();
+      render();
+      evaluateAlerts(false);
+      finishEdit();
+    });
+    document.querySelector("#close").addEventListener("click", finishEdit);
+    editor.addEventListener("cancel", event => {
+      event.preventDefault();
+      finishEdit();
+    });
+
+    function setIcon(button, label, path) {
+      button.title = label;
+      button.setAttribute("aria-label", label);
+      button.querySelector("path").setAttribute("d", path);
+    }
+
+    function setTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      const dark = theme === "dark";
+      setIcon(themeButton, dark ? "Light theme" : "Dark theme", dark
+        ? "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2L20 4"
+        : "M10 3a9 9 0 1 0 11 11A8 8 0 0 1 10 3Z");
+    }
+    themeButton.addEventListener("click", () => {
+      setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+      savePreferences();
+    });
+    const fullscreen = document.querySelector("#fullscreen");
+    fullscreen.hidden = !document.fullscreenEnabled;
+    fullscreen.addEventListener("click", async () => {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    });
+    function updateFullscreen() {
+      setIcon(fullscreen, document.fullscreenElement ? "Exit full screen" : "Full screen",
+        document.fullscreenElement ? "M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6" : "M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6");
+    }
+    updateFullscreen();
+    document.addEventListener("fullscreenchange", updateFullscreen);
+    document.querySelector("#add-region").addEventListener("click", event => {
+      regions.push(["Wirnitz", 4, 13, 1, 8, 1, 71, 100, 600, 86, 85, 104, 7, 0, 7, 8, 15, 0, 0, 24, 0, 32, 4]);
+      event.currentTarget.disabled = true;
+      render();
+    });
+
+    const alertToneDuration = 0.4;
+    const pendingTones = new Set();
+    function stopRing() {
+      for (const tone of pendingTones) tone.stop();
+      pendingTones.clear();
+    }
+
+    function ring() {
+      if (audio?.state !== "running") return;
+      stopRing();
+      const start = audio.currentTime;
+      for (let i = 0; i < 2; i++) playAlertTone(start + i * alertToneDuration);
+    }
+
+    function playAlertTone(now) {
+      const tone = audio.createOscillator();
+      const gain = audio.createGain();
+      pendingTones.add(tone);
+      tone.onended = () => pendingTones.delete(tone);
+      tone.frequency.setValueAtTime(660, now);
+      tone.frequency.setValueAtTime(880, now + 0.13);
+      gain.gain.setValueAtTime(0.13, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      tone.connect(gain).connect(audio.destination);
+      tone.start(now);
+      tone.stop(now + alertToneDuration);
+    }
+
+    function evaluateAlerts(play, mineRaised = false) {
+      if (!liveMode || !fresh) return;
+      const next = new Map();
+      for (const region of regions) {
+        for (const metric of metrics.values()) {
+          const { side } = metricAlert(metric, region);
+          if (side) next.set(JSON.stringify([region.key, metric.id]), side);
+        }
+      }
+      if (soundEnabled && play && (mineRaised || (activeAlerts && [...next].some(([key, side]) => activeAlerts.get(key) !== side)))) ring();
+      activeAlerts = next;
+    }
+
+    function refreshTable(previousRegions = regions) {
+      // Replacing the drag source would interrupt the browser's drag operation.
+      if (draggedPin) {
+        draggedPin.refresh = true;
+        return;
+      }
+      const focused = document.activeElement;
+      const section = focused.closest?.("tr")?.dataset.section;
+      const { metric, town, pin, expand } = focused.dataset ?? {};
+      const focusedRegion = town == null ? undefined : previousRegions[town]?.id;
+      const nextTown = focusedRegion == null ? town : regions.findIndex(region => region.id === focusedRegion);
+      render();
+      if (!section) return;
+      const action = metric ? `[data-metric="${metric}"]${town == null ? ":not([data-town])" : `[data-town="${nextTown}"]`}` :
+        pin ? `[data-pin="${pin}"]` : expand ? `[data-expand="${expand}"]` : "";
+      if (action) overview.querySelector(`[data-section="${section}"] ${action}`)?.focus({ preventScroll: true });
+    }
+
+    const snapshotTimeout = 8000;
+    let updated = 0;
+    let snapshotKey = "";
+    let legacyStock = false;
+    function stockMap(map, region, mode) {
+      if (!map || Array.isArray(map) || typeof map !== "object") return undefined;
+      const counts = {...map};
+      if (region.timber_errors?.[mode] !== undefined) counts[16] = null;
+      for (const key of Object.keys(region.stock_errors ?? {})) {
+        const [id, failedMode] = key.split(".");
+        if (failedMode === mode && /^\d+$/.test(id)) counts[id] = null;
+      }
+      return counts;
+    }
+    function stockCount(stock, id) {
+      if (!stock) return undefined;
+      if (!Object.hasOwn(stock,id)) return 0;
+      return Number.isSafeInteger(stock[id]) ? stock[id] : undefined;
+    }
+    function stockSum(stock, ids) {
+      let sum = 0;
+      for (const id of ids) {
+        sum += stockCount(stock,id);
+        if (!Number.isSafeInteger(sum)) return undefined;
+      }
+      return sum;
+    }
+    let liveRegions = [];
+    const stockMode = document.querySelector("#stock-mode");
+    let stockPreference = "available";
+
+    function renderLiveRegions() {
+      const hasAvailable = liveRegions.length > 0 && !legacyStock;
+      stockMode.disabled = !hasAvailable;
+      stockMode.value = hasAvailable ? stockPreference : "total";
+      const previousRegions = regions.splice(0);
+      for (const region of liveRegions) {
+        const stats = Object.fromEntries(Object.entries(region.metrics ?? {}).filter(
+          ([key,value]) => Number.isFinite(value) && !Object.hasOwn(region.metric_errors ?? {},key)));
+        const total = stockMap(region.resources,region,"total");
+        const available = stockMap(region.available_resources,region,"available");
+        const hasStock = [total,available].some(map => map && Object.values(map).some(value => Number.isSafeInteger(value) && value !== 0));
+        const settled = typeof region.settled === "boolean" ? region.settled : region.settled == null && (stats.population > 0 || stats.wealth > 0 || stats.foodMonths > 0 || stats.fuelMonths > 0);
+        if (!settled && !hasStock) continue;
+        const town = [region.name];
+        town.id = region.id;
+        town.key = JSON.stringify([campaign,region.id]);
+        town.settled = settled;
+        if (settled && Number.isSafeInteger(region.settled_day) && region.settled_day >= 0) {
+          town.settledDay = region.settled_day;
+        }
+        if (settled && Number.isSafeInteger(region.settlement_seen_at)) town.settlementSeenAt = region.settlement_seen_at;
+        town.totalStock = total;
+        town.availableStock = available;
+        town.workshopAlerts = region.workshop_alerts;
+        if (settled) town.stats = stats;
+        const stock = stockMode.value === "available" ? available : total;
+        for (const { id, index } of metrics.values()) {
+          if (Object.hasOwn(stockIds, id)) town[index] = stockCount(stock,stockIds[id]);
+          else if (Object.hasOwn(materialGroups, id)) {
+            town[index] = stockSum(stock,materialGroups[id].map(([item]) => stockIds[item]));
+          } else if (settled && Object.hasOwn(settlementTotals, id)) {
+            const counts = settlementTotals[id].map(item => stats[item]);
+            if (counts.every(Number.isFinite)) town[index] = counts.reduce((total, count) => total + count, 0);
+          } else if (settled) town[index] = stats[id];
+        }
+        regions.push(town);
+      }
+      regions.sort((a, b) => (a.settledDay ?? Number.MAX_SAFE_INTEGER) - (b.settledDay ?? Number.MAX_SAFE_INTEGER) ||
+        (a.settlementSeenAt ?? Number.MAX_SAFE_INTEGER) - (b.settlementSeenAt ?? Number.MAX_SAFE_INTEGER));
+      refreshTable(previousRegions);
+      updateShopStock();
+      if (editor.open && selection.town == null && (previousRegions.length !== regions.length ||
+          regions.some((region, index) => region.key !== previousRegions[index].key))) showRegions();
+      updateRegionStock();
+    }
+
+    function showConnection(state, detail = "") {
+      status.dataset.state = state;
+      statusText.textContent = detail ? `${state} · ${detail}` : state;
+      if (state !== "Live" && fresh) {
+        fresh = false;
+        activeAlerts = undefined;
+        refreshTable();
+      }
+    }
+
+    function highlightChanges(previous) {
+      for (const cell of overview.querySelectorAll(".value")) {
+        const town = regions[cell.dataset.town];
+        const before = previous.get(town.key);
+        const metric = metrics.get(cell.dataset.metric);
+        if (before && Number.isFinite(town[metric.index]) && displayedValue(metric, before) !== displayedValue(metric, town)) {
+          cell.dataset.changed = "";
+        }
+      }
+    }
+
+    // The map also works from the last export while the game is closed.
+    const locator = document.querySelector("#locator");
+    const plot = locator.querySelector("#plot");
+    const querySite = locator.querySelector("#map-query");
+    const views = document.querySelectorAll("#rail button");
+    // Synthetic annual flow. Each band is two SVG units per item.
+    function renderToolsSample() {
+      const svg = document.querySelector("#flow");
+      const note = document.querySelector("#flow-note");
+      const nodes = [
+        [16,138,145,108,"Iron Ore","48 consumed","Oakford imported 50 ore and mined 0. Net stock change +2. The recipe links ore to the Bloomery."],
+        [16,319,145,58,"Slab stock","12 drawn","Oakford used 60 slabs and produced 48. The difference is inferred from the regional balance."],
+        [242,138,146,148,"Iron Slab","48 + 12 stock","The Bloomery produced 48 slabs. Regional consumption was 60. The save does not identify which building consumed each slab."],
+        [466,138,136,148,"Tools","60 produced","The Smithy produced 60 tools. Oakford used 15 locally, exported 30 and added 15 to stock."],
+        [720,53,151,58,"Local use","15 consumed","Oakford has two clay mines with tool maintenance records. Their individual consumption is unknown."],
+        [720,175,151,74,"Trading Post","30 exported","Recorded regional sales from Oakford. The trade log does not identify a specific trading post."],
+        [720,319,151,58,"Tool stock","+15 stored","Oakford’s recorded tool stock rose from 40 to 55."],
+        [943,109,161,58,"Millbank","14 imported","16 tools consumed regionally. Three salt mines could use tools. Their remaining tool durability was 140, 90 and 110. Individual usage is unknown."],
+        [943,202,161,58,"Westmere","10 imported","11 tools consumed regionally. No individual recipient was identified."],
+        [943,295,161,58,"Haven","6 imported","8 tools consumed regionally. No individual recipient was identified."],
+        ...[140,90,110].map((durability,i)=>[1190,34+i*75,168,58,
+          "Salt mine "+(i+1),"Tool durability · "+durability,
+          "Millbank · Salt. Remaining tool durability is "+durability+". The number of tools consumed here is unknown."])
+      ];
+      const bands = [
+        [0,192,2,192,48],[1,348,2,252,12],[2,212,3,200,60],
+        [3,155,4,82,15],[3,200,5,212,30],[3,245,6,348,15],
+        [5,196,7,138,14],[5,220,8,231,10],[5,236,9,324,6]
+      ];
+      const labels = [[16,118,"External import · 50"],[242,118,"Bloomery"],[466,118,"Smithy"],[943,89,"Destinations"]];
+      svg.innerHTML = labels.map(([x,y,title])=>`<text class="caption" x="${x}" y="${y}">${title}</text>`).join("") +
+        bands.map(([a,y,b,z,value])=>{
+          const x=nodes[a][0]+nodes[a][2], end=nodes[b][0], mid=(x+end)/2;
+          const color=b<=3 ? "#91acb9" : b===6 ? "#dbaa54" : b===4 ? "#b894c9" : "#49bfa9";
+          return `<path d="M${x} ${y} C${mid} ${y} ${mid} ${z} ${end} ${z}" fill="none" stroke="${color}" stroke-width="${2*value}" opacity="${b<=3?.32:.78}"/>`;
+        }).join("") +
+        '<text class="mine-branch caption" x="1190" y="22">Possible consumers</text>' +
+        nodes.slice(10).map(([,y])=>
+          `<path class="mine-branch" d="M1104 138 C1147 138 1147 ${y+29} 1190 ${y+29}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 5"/>`).join("") +
+        nodes.map(([x,y,w,h,title,total],i)=>
+          `<g class="${i>=10?'mine-branch':''}" role="button" tabindex="0" transform="translate(${x} ${y})"><rect width="${w}" height="${h}" rx="7"/>
+          ${i===7?'<text x="135" y="35" aria-hidden="true" fill="var(--accent)" font-size="21">+</text>':''}
+          <text x="14" y="${h/2-3}" font-weight="600">${title}</text>
+          <text class="caption" x="14" y="${h/2+17}">${total}</text></g>`).join("");
+      const buttons = svg.querySelectorAll("g");
+      const destination=buttons[7];
+      destination.setAttribute("aria-expanded","false");
+      buttons.forEach((g,i)=>{
+        g.onclick=()=>{
+          if (g===destination) {
+            const expanded=svg.classList.toggle("expanded");
+            svg.setAttribute("viewBox",expanded?"0 0 1374 420":"0 0 1120 420");
+            destination.setAttribute("aria-expanded",String(expanded));
+            destination.querySelector("text").textContent=expanded?"−":"+";
+            svg.parentElement.scrollLeft=svg.parentElement.scrollWidth;
+          }
+          buttons.forEach(el=>el.setAttribute("aria-pressed",String(g===el)));
+          const title=document.createElement("strong");
+          title.textContent=nodes[i][4];
+          note.replaceChildren(title,nodes[i][6]);
+        };
+        g.onkeydown=e=>{
+          if (e.key==="Enter" || e.key===" ") { e.preventDefault(); g.onclick(); }
+        };
+      });
+      buttons[3].onclick();
+    }
+    renderToolsSample();
+    let sites = [], siteKey = "", selectedLocation, previewType, zoom = 1, dx = 0, dy = 0;
+    const selectedTypes = new Set(), counts = new Map();
+    const typeList = locator.querySelector("#map-types");
+    const togglePanel = locator.querySelector("#map-toggle");
+    const clearPanel = locator.querySelector("#map-clear");
+    const choiceFilter = document.querySelector("#choice-filter");
+    let choiceMode = "";
+    choiceFilter.onclick = clearSites;
+    buildingTable.addEventListener("click", e => {
+      const button = e.target.closest("[data-choice], [data-site]");
+      if (!button) return;
+      const town = [...mapTown.children].find(tab => tab.value === regions[button.dataset.town].id);
+      if (!town) return;
+      town.click();
+      choiceMode = button.dataset.choice ?? "";
+      views[1].click();
+      if (button.dataset.site) {
+        const site = sites.find(s => s.location === button.dataset.site);
+        if (site) toggleType(site.type, site.location);
+      }
+      fitSites();
+    });
+    function resetTypes() {
+      choiceMode = "";
+      selectedTypes.clear();
+      previewType=selectedLocation=null;
+      querySite.value="";
+    }
+    function toggleType(type,location) {
+      if (choiceMode) clearSites();
+      previewType=null;
+      if (!selectedTypes.delete(type)) selectedTypes.add(type);
+      selectedLocation=location;
+      querySite.value="";
+      updateTypes();
+      drawSites();
+    }
+    function updateTypes() {
+      const q=normalizeSite(querySite.value);
+      clearPanel.disabled=!selectedTypes.size && !q;
+      for (const row of typeList.querySelectorAll("label")) {
+        row.hidden=!normalizeSite(row.dataset.name).includes(q);
+        row.firstChild.checked=selectedTypes.has(row.firstChild.value);
+      }
+      if (typeList.lastChild) typeList.lastChild.hidden=!!typeList.querySelector("label:not([hidden])");
+    }
+    function buildTypes() {
+      counts.clear();
+      const names=new Map();
+      for (const {type,name} of sites) {
+        counts.set(type,(counts.get(type)||0)+1);
+        names.set(type,name);
+      }
+      for (const type of selectedTypes) if (!counts.has(type)) selectedTypes.delete(type);
+      const signature=JSON.stringify([...names].map(([type,name])=>[type,name,counts.get(type)]));
+      if (typeList.dataset.signature===signature) { updateTypes(); return; }
+      typeList.dataset.signature=signature;
+      previewType=null;
+      const scroll=typeList.scrollTop;
+      const rows=[...names].sort((a,b)=>a[1].localeCompare(b[1])).map(([type,name])=>{
+        const row=document.createElement("label"), input=document.createElement("input");
+        const count=document.createElement("small");
+        row.dataset.name=name;
+        input.type="checkbox";
+        input.value=type;
+        count.textContent=counts.get(type);
+        row.append(input,name,count);
+        input.onchange=()=>toggleType(type);
+        row.onpointerenter=e=>{
+          if (e.pointerType==="touch") return;
+          previewType=type;
+          drawSites();
+        };
+        row.onpointerleave=()=>{
+          if (previewType===type) { previewType=null; drawSites(); }
+        };
+        return row;
+      });
+      const empty=document.createElement("small");
+      empty.textContent="No mapped matches";
+      typeList.replaceChildren(...rows,empty);
+      updateTypes();
+      typeList.scrollTop=scroll;
+    }
+    togglePanel.onclick=()=>{
+      togglePanel.ariaExpanded=String(togglePanel.ariaExpanded!=="true");
+      previewType=null;
+      drawSites();
+    };
+    clearPanel.onclick=clearSites;
+    const normalizeSite = text => text.toLowerCase().replace(/['’]/g,"").trim();
+    const mapTown = locator.querySelector("#map-town");
+    let mapSession, mapOptions, mapData, mapRegion;
+    const showRoads = locator.querySelector("#show-roads");
+    const showPlots = locator.querySelector("#show-plots");
+    const showPlans = locator.querySelector("#show-plans");
+    const showLabels = locator.querySelector("#show-labels");
+    showRoads.onchange = showPlots.onchange = showPlans.onchange = showLabels.onchange = () => drawSites();
+    let streetPath = "";
+    function mapPath(coords, closed) {
+      if (!Array.isArray(coords) || coords.length < (closed ? 3 : 2) ||
+          !coords.every(p=>Array.isArray(p) && p.length===2 && p.every(Number.isFinite))) return "";
+      return "M"+coords.join(" ")+(closed ? "Z" : "");
+    }
+    // Fit a symbolic roof around the actor, inside every plot edge.
+    // A concave plot whose kernel excludes the actor keeps its pin.
+    function buildingPlan(site) {
+      if (!site.polygon || !Number.isFinite(site.yaw) || [5,10,13,121].includes(site.kind)) return;
+      const angle=site.yaw*Math.PI/180, c=Math.cos(angle), s=Math.sin(angle);
+      const local=site.outline.map(([x,y])=>[(x-site.x)*c+(y-site.y)*s,(y-site.y)*c-(x-site.x)*s]);
+      let a=Infinity,b=Infinity,sign=0;
+      const edges=[];
+      for (let i=0;i<local.length;i++) {
+        const [x,y]=local[i], [u,v]=local[(i+1)%local.length];
+        if (x===u && y===v) continue;
+        const cross=x*v-y*u;
+        if (!cross || (sign && Math.sign(cross)!==sign)) return;
+        sign=Math.sign(cross);
+        const nx=Math.abs((v-y)/cross), ny=Math.abs((u-x)/cross);
+        edges.push([nx,ny]);
+        a=Math.min(a,1/nx);
+        b=Math.min(b,1/ny);
+      }
+      if (!Number.isFinite(a+b)) return;
+      const church=[34,77].includes(site.kind);
+      const house=site.type.startsWith("job") || [3,8,60,484].includes(site.kind);
+      if (house) { a=Math.min(a,400); b=Math.min(b,560); }
+      const fit=.82/Math.max(...edges.map(([nx,ny])=>nx*a+ny*b));
+      a*=fit;
+      b*=fit;
+      const point=([x,y])=>[Math.round(site.x+x*a*c-y*b*s),Math.round(site.y+x*a*s+y*b*c)];
+      const path=(coords,closed=false)=>mapPath(coords.map(point),closed);
+      const shell=church ?
+        [[-1,-.2],[-.64,-.2],[-.64,-.36],[.48,-.36],[.48,-.24],[.79,-.24],[1,0],[.79,.24],[.48,.24],[.48,.36],[-.64,.36],[-.64,.2],[-1,.2]] :
+        [[-1,-1],[1,-1],[1,1],[-1,1]];
+      const ridge=church ? path([[-.64,-.36],[-.64,.36]])+path([[.48,-.36],[.48,.36]])+path([[-.64,0],[.48,0]]) :
+        path(a>b ? [[-1,0],[1,0]] : [[0,-1],[0,1]]);
+      return {shell:path(shell,true),ridge,size:2*Math.min(a,church?b*.36:b)};
+    }
+    const planVisible=(site,scale)=>showPlans.checked && site.plan?.size*scale>=6;
+    function drawGeometry(scale, originX, originY, highlighted) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+      svg.classList.add("map-geometry");
+      svg.setAttribute("aria-hidden","true");
+      const layer = (name,d,weight) => {
+        if (!d) return;
+        const path = document.createElementNS(svg.namespaceURI,"path");
+        path.setAttribute("class",name);
+        path.setAttribute("transform",`translate(${originX} ${originY}) scale(${scale})`);
+        path.setAttribute("d",d);
+        path.setAttribute("stroke-width",weight);
+        svg.append(path);
+      };
+      if (showRoads.checked) layer("streets",streetPath,Math.min(11,Math.max(2,scale*230)));
+      if (showPlots.checked) {
+        const groups = {base:"",field:"",garden:"",orchard:"",focused:""};
+        for (const site of sites) {
+          if (!site.polygon) continue;
+          const group = highlighted.has(site) ? "focused" : site.name.endsWith("Orchard") ? "orchard" :
+            site.name.endsWith("Vegetable Garden") ? "garden" : site.kind===5 ? "field" : "base";
+          groups[group]+=site.polygon;
+        }
+        for (const [group,d] of Object.entries(groups)) layer("parcels "+group,d,1);
+      }
+      const plans={shell:"",craft:"",focus:"",lines:""};
+      for (const site of sites) {
+        if (!planVisible(site,scale)) continue;
+        const group=highlighted.has(site)?"focus":site.type.startsWith("job")?"craft":"shell";
+        plans[group]+=site.plan.shell;
+        if (site.plan.size*scale>=12) plans.lines+=site.plan.ridge;
+      }
+      for (const [group,d] of Object.entries(plans)) layer("plan-"+group,d,group==="focus"?2:1);
+      if (svg.childElementCount) plot.prepend(svg);
+    }
+    const choiceLabels = new Map([
+      ["Available Backyard","backyard"],["Animal Pen","animal"],["Vegetable Garden","vegetable"],["Orchard","fruit"]
+    ]);
+    function checkedSite(site) {
+      if (site.needs_choice === undefined) return site;
+      const prefix = "Burgage Plot · ";
+      const location = typeof site.location === "string" && /^([^:]+):-?\d+:-?\d+$/.exec(site.location);
+      if (site.choice_state === undefined && [3,8,60,484].includes(site.kind) &&
+          typeof site.label === "string" && site.label.startsWith(prefix) &&
+          choiceLabels.get(site.label.slice(prefix.length)) === site.needs_choice &&
+          location && location[1] === site.region_id) return site;
+      return {...site,needs_choice:undefined};
+    }
+    function readSites(snapshot) {
+      const sitesInput = Array.isArray(snapshot.map_sites) ? snapshot.map_sites : [];
+      snapshot = {...snapshot,map_sites:sitesInput.filter(site=>site && typeof site === "object").map(checkedSite)};
+      mapData = snapshot;
+      const towns = (snapshot.regions ?? []).filter(r=>r.settled===true).sort((a,b)=>
+        (a.settled_day ?? Number.MAX_SAFE_INTEGER)-(b.settled_day ?? Number.MAX_SAFE_INTEGER) ||
+        (a.settlement_seen_at ?? Number.MAX_SAFE_INTEGER)-(b.settlement_seen_at ?? Number.MAX_SAFE_INTEGER));
+      const session = snapshot.calendar?.session;
+      const options = JSON.stringify(towns.map(r=>[r.id,r.name]));
+      if (options !== mapOptions || session !== mapSession) {
+        const keep = session === mapSession && towns.find(r=>r.id===mapRegion);
+        mapRegion=(keep || towns[0])?.id;
+        mapTown.replaceChildren(...towns.map(r=>{
+          const tab=document.createElement("button");
+          tab.textContent=r.name;
+          tab.value=r.id;
+          tab.setAttribute("aria-pressed",String(r.id===mapRegion));
+          return tab;
+        }));
+        if (!towns.length) mapTown.textContent="No settled regions";
+        if (!keep) { resetTypes(); zoom=1; dx=dy=0; siteKey=""; }
+        mapSession=session;
+        mapOptions=options;
+      }
+      const rows = [...(snapshot.buildings ?? []),...(snapshot.map_sites ?? [])]
+        .filter(b => b.region_id === mapRegion && b.kind !== 115); // Wooden Bridge segments
+      const next = [];
+      for (const b of rows) {
+        const name = b.job ? workshops[b.job] || "Artisan "+b.job :
+          workplaces[b.kind] || b.label || "Building "+b.kind;
+        const pos = /^([^:]+):(-?\d+):(-?\d+)$/.exec(b.location);
+        if (!pos || pos[1] !== mapRegion) continue;
+        next.push({name, kind:b.kind, yaw:b.yaw, outline:b.outline, choice:b.needs_choice, type:b.job ? "job"+b.job : b.label || "kind"+b.kind, location:b.location,
+          x:Number(pos[2]), y:Number(pos[3]), workers:b.workers, paused:b.paused});
+      }
+      const key = JSON.stringify([rows.length,next,snapshot.roads]);
+      if (key === siteKey) return;
+      sites = next;
+      streetPath = Array.isArray(snapshot.roads) ? snapshot.roads.map(line=>mapPath(line,false)).join("") : "";
+      for (const site of sites) {
+        site.polygon=mapPath(site.outline,true);
+        site.plan=buildingPlan(site);
+      }
+      showPlans.disabled=!sites.some(site=>site.plan);
+      showRoads.disabled = !streetPath;
+      showPlots.disabled = !sites.some(s=>s.polygon);
+      buildTypes();
+      siteKey = key;
+      locator.querySelector("#coverage").textContent = rows.length ?
+        sites.length+" of "+rows.length+" tracked buildings mapped" : "No buildings in this export";
+      if (!locator.hidden) drawSites();
+    }
+    mapTown.onclick=e=>{
+      if (!e.target.matches("button")) return;
+      mapRegion=e.target.value;
+      for (const tab of mapTown.children) tab.setAttribute("aria-pressed",String(tab===e.target));
+      resetTypes();
+      zoom=1; dx=dy=0; siteKey="";
+      readSites(mapData);
+      plot.focus({preventScroll:true});
+    };
+    function drawSites(step = 0) {
+      if (locator.hidden) return;
+      const q = normalizeSite(querySite.value);
+      const matches = choiceMode ? sites.filter(s=>s.choice===choiceMode) : sites.filter(s => selectedTypes.has(s.type) || (!selectedTypes.size && q && normalizeSite(s.name).includes(q)));
+      choiceFilter.hidden = !choiceMode;
+      choiceFilter.textContent = "Select "+choiceMode+" ("+matches.length+") ×";
+      const highlighted=new Set(matches);
+      if (previewType) for (const s of sites) if (s.type===previewType) highlighted.add(s);
+      let index = Math.max(0,matches.findIndex(s => s.location === selectedLocation));
+      if (matches.length) index = (index + step + matches.length) % matches.length;
+      const picked = matches[index];
+      selectedLocation = picked?.location;
+      for (const id of ["prev-site","next-site"]) locator.querySelector("#"+id).disabled = matches.length < 2;
+      locator.querySelector("#map-info").textContent = picked ?
+        (index+1)+" / "+matches.length+"   ·   "+picked.name+
+          (picked.workers==null?"":"   ·   "+picked.workers+(picked.workers===1?" family":" families"))+(picked.paused?"   ·   Paused":"") :
+        !sites.length ? "No mapped locations" : q ? "No mapped matches" : "Select a building to highlight its type";
+      plot.replaceChildren();
+      plot.classList.toggle("no-labels",!showLabels.checked);
+      if (!sites.length) return;
+      const inset=togglePanel.ariaExpanded==="true" && plot.clientWidth>600 ? typeList.parentElement.offsetWidth+24 : 0;
+      const w = plot.clientWidth-inset, h = plot.clientHeight;
+      const points = sites.map(site => ({site,x:site.x,y:site.y}));
+      const isolate = highlighted.size > 0 && !choiceMode;
+      const xs = points.map(p=>p.x), ys = points.map(p=>p.y);
+      const left = Math.min(...xs), top = Math.min(...ys);
+      const width = Math.max(...xs)-left, height = Math.max(...ys)-top;
+      const scale = zoom * Math.min(Math.max(60,w-164)/(width||1),(h-130)/(height||1));
+      for (const p of points) {
+        p.x = w/2+(p.x-left-width/2)*scale;
+        p.y = h/2+(p.y-top-height/2)*scale;
+        if (step && p.site === picked) { dx = w/2-p.x; dy = h/2-p.y; }
+      }
+      const boxes = [];
+      const visible = points.filter(p=>p.x+dx>=-inset && p.x+dx<=w && p.y+dy>=0 && p.y+dy<=h);
+      visible.sort((a,b)=>Number(b.site===picked)-Number(a.site===picked) ||
+        Number(highlighted.has(b.site))-Number(highlighted.has(a.site)));
+      for (const {site,x,y} of visible) {
+        const pin = document.createElement("button");
+        pin.className = "site"+(site.type.startsWith("job")?" craft":"")+
+          (highlighted.has(site)?" match":isolate?" faded":"")+(site===picked?" picked":"");
+        if (planVisible(site,scale)) pin.classList.add("drawn");
+        pin.style.left = (inset+x+dx)+"px";
+        pin.style.top = (y+dy)+"px";
+        const label = document.createElement("span");
+        label.textContent = site.name+(highlighted.has(site) && !choiceMode?" ("+counts.get(site.type)+")":"");
+        pin.setAttribute("aria-label",site.name);
+        pin.append(label);
+        pin.onclick = () => toggleType(site.type,site.location);
+        plot.append(pin);
+      }
+      // Measure together before positioning labels to avoid a layout pass per marker.
+      const labels = [...plot.children].map(pin=>({pin,label:pin.firstChild,half:pin.firstChild.offsetWidth/2}));
+      for (const [i,{pin,label,half}] of labels.entries()) {
+        const {site,x,y} = visible[i];
+        if (isolate && !highlighted.has(site)) continue;
+        const px=x+dx, py=y+dy;
+        const offsets = [[0,-30],[0,30]];
+        if (zoom>=2 || highlighted.has(site)) {
+          for (const v of [0,-32,32,-62,62]) {
+            for (const side of [-1,1]) offsets.push([side*(half+32),v]);
+          }
+        }
+        const candidates = offsets.map(([u,v])=>({x:Math.max(half+4,Math.min(w-half-4,px+u)),y:py+v,half}));
+        const box = candidates.find(c=>c.y>13 && c.y<h-13 &&
+          !boxes.some(b=>Math.abs(c.x-b.x)<half+b.half+6 && Math.abs(c.y-b.y)<28) &&
+          !visible.some(p=>(!isolate || highlighted.has(p.site)) && Math.abs(p.x+dx-c.x)<half+10 && Math.abs(p.y+dy-c.y)<23));
+        const target = box || candidates[py<45?1:0];
+        if (!box && site!==picked) label.style.visibility="hidden";
+        else boxes.push(target);
+        const u=target.x-px, v=target.y-py;
+        label.style.cssText += ";bottom:auto;left:calc(50% + "+u+"px);top:calc(50% + "+v+"px);transform:translate(-50%,-50%)";
+        if (box && Math.abs(u)>half) {
+          const end=u-Math.sign(u)*half;
+          const line=document.createElement("i");
+          line.style.width=Math.hypot(end,v)+"px";
+          line.style.transform="rotate("+Math.atan2(v,end)+"rad)";
+          pin.prepend(line);
+        }
+      }
+      drawGeometry(scale,inset+w/2+dx-(left+width/2)*scale,h/2+dy-(top+height/2)*scale,highlighted);
+    }
+    function fitSites() { zoom=1; dx=dy=0; drawSites(); }
+    views.forEach((button,i)=>button.onclick=()=>{
+      document.querySelector("main").hidden = !!i;
+      locator.hidden = i!==1;
+      document.querySelector("#chains").hidden = i!==2;
+      views.forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+      window.scrollTo(0,0);
+      stopMapPan();
+      if (i===1) { drawSites(); plot.focus({preventScroll:true}); }
+    });
+    querySite.oninput = () => { choiceMode=""; previewType=selectedLocation=null; updateTypes(); fitSites(); };
+    function clearSites() { resetTypes(); updateTypes(); fitSites(); }
+    const panKeys = new Set();
+    let panFrame, panTime, panStarted;
+    function stopMapPan() {
+      panKeys.clear();
+      cancelAnimationFrame(panFrame);
+      panFrame=null;
+    }
+    function panMap(time) {
+      panStarted=true;
+      const horizontal=Number(panKeys.has("KeyA"))-Number(panKeys.has("KeyD"));
+      const vertical=Number(panKeys.has("KeyW"))-Number(panKeys.has("KeyS"));
+      const length=Math.hypot(horizontal,vertical);
+      if (length) {
+        const distance=Math.min(50,Math.max(0,time-panTime))*.48/length;
+        dx+=horizontal*distance;
+        dy+=vertical*distance;
+        drawSites();
+      }
+      panTime=time;
+      panFrame=requestAnimationFrame(panMap);
+    }
+    window.addEventListener("keydown",e=>{
+      if (locator.hidden || drag || e.ctrlKey || e.altKey || e.metaKey || e.isComposing ||
+          e.target.matches("input:not([type=checkbox]),select,textarea,[contenteditable]") || !/^Key[WASD]$/.test(e.code)) return;
+      e.preventDefault();
+      panKeys.add(e.code);
+      if (panFrame==null) {
+        panTime=performance.now();
+        panStarted=false;
+        panFrame=requestAnimationFrame(panMap);
+      }
+    });
+    window.addEventListener("keyup",e=>{
+      if (panKeys.has(e.code) && !panStarted) {
+        cancelAnimationFrame(panFrame);
+        panMap(panTime+16);
+      }
+      if (panKeys.delete(e.code) && !panKeys.size) stopMapPan();
+    });
+    window.addEventListener("blur",stopMapPan);
+    document.addEventListener("visibilitychange",stopMapPan);
+    for (const control of [mapTown,querySite]) control.addEventListener("focus",stopMapPan);
+    locator.onkeydown = e => {
+      if (e.key==="Escape") clearSites();
+      if (e.target===querySite && (e.key==="Enter" || e.key==="Escape")) plot.focus({preventScroll:true});
+    };
+    locator.querySelector("#prev-site").onclick=()=>drawSites(-1);
+    locator.querySelector("#next-site").onclick=()=>drawSites(1);
+    const [less,more,fit] = locator.querySelectorAll("#map-tools button:not(#choice-filter)");
+    function scaleSites(factor,x=0,y=0) {
+      const next = Math.max(1,Math.min(32,zoom*factor));
+      dx=x+(dx-x)*next/zoom; dy=y+(dy-y)*next/zoom;
+      zoom=next;
+      drawSites();
+    }
+    less.onclick=()=>scaleSites(.67);
+    more.onclick=()=>scaleSites(1.5);
+    fit.onclick=fitSites;
+    plot.onwheel=e=>{
+      e.preventDefault();
+      const bounds=plot.getBoundingClientRect();
+      const inset=togglePanel.ariaExpanded==="true" && plot.clientWidth>600 ? typeList.parentElement.offsetWidth+24 : 0;
+      scaleSites(e.deltaY<0?1.25:.8,e.clientX-bounds.left-(bounds.width+inset)/2,e.clientY-bounds.top-bounds.height/2);
+    };
+    let drag;
+    plot.onpointerdown=e=>{
+      stopMapPan();
+      if (e.target!==plot) return;
+      plot.setPointerCapture(e.pointerId);
+      drag={x:e.clientX,y:e.clientY,dx,dy};
+    };
+    plot.onpointermove=e=>{
+      if (!drag) return;
+      dx=drag.dx+e.clientX-drag.x; dy=drag.dy+e.clientY-drag.y;
+      drawSites();
+    };
+    plot.onpointerup=e=>{
+      if (drag && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4) clearSites();
+      drag=null;
+    };
+    plot.onpointercancel=()=>{drag=null;};
+    new ResizeObserver(()=>drawSites()).observe(plot);
+
+    function switchSession(session, scope) {
+      if (session === activeSession && scope === campaign) return;
+      activeSession = session;
+      campaign = scope;
+      historyRequest?.abort();
+      shopView?.request.abort();
+      shopView = historyData = selection = draggedPin = activeAlerts = undefined;
+      if (editor.open) editor.close();
+      if (shopDialog.open) shopDialog.close();
+      stopRing();
+      stopMapPan();
+      fresh = false;
+      snapshotKey = "";
+      mineEvents = [];
+      buildings = undefined;
+    }
+
+    async function poll() {
+      try {
+        const result = await fetch("/api/snapshot", { cache: "no-store", signal: AbortSignal.timeout(3000) });
+        const snapshot = await result.json();
+        if (!result.ok) throw Error(snapshot.error);
+        const time = Date.parse(snapshot.updated_at);
+        if (!Number.isFinite(time) || Math.abs(Date.now() - time) > snapshotTimeout) {
+          showConnection("Export paused", "waiting for a fresh snapshot");
+        } else if (snapshot.status !== "live") {
+          switchSession(undefined, undefined);
+          readSites({regions:[]});
+          if (liveRegions.length) {
+            liveRegions = [];
+            snapshotKey = "";
+            renderLiveRegions();
+          }
+          showConnection(snapshot.status === "waiting" ? "Waiting for a saved game" : "Game export error");
+        } else {
+          const session = snapshot.calendar?.session;
+          switchSession(session, snapshot.campaign ?? session ?? "unidentified:" + time);
+          readSites(snapshot);
+          const newSnapshot = time !== updated;
+          const events = Array.isArray(snapshot.mine_collapses) ? snapshot.mine_collapses : [];
+          const signature = JSON.stringify([snapshot.regions, events, snapshot.buildings, mapData.map_sites.filter(s=>s.needs_choice), snapshot.schema_version]);
+          const redraw = !fresh || signature !== snapshotKey;
+          const previousMines = new Set(mineEvents.map(event => event.id));
+          const mineRaised = fresh && events.some(event => !previousMines.has(event.id) && !dismissedMines.has(noticeKey(event)));
+          const previous = fresh && newSnapshot ? new Map(regions.map(town => [town.key, town])) : null;
+          const previousMode = stockMode.value;
+          updated = time;
+          fresh = true;
+          if (redraw) {
+            snapshotKey = signature;
+            legacyStock = snapshot.schema_version === 1;
+            liveRegions = snapshot.regions;
+            mineEvents = events;
+            buildings = snapshot.buildings;
+            renderLiveRegions();
+            updateLiveOutput();
+            if (previousMode !== stockMode.value) activeAlerts = undefined;
+            else if (previous?.size && !draggedPin) highlightChanges(previous);
+          }
+          showConnection("Live", `${regions.length} ${regions.length === 1 ? "region" : "regions"} · ${new Date(time).toLocaleTimeString()}`);
+          if (newSnapshot && !reducedMotion.matches) {
+            liveDot.animate([{ boxShadow: "0 0 0 0 #68ba8380" }, { boxShadow: "0 0 0 6px #68ba8300" }],
+              { duration: 720, easing: "ease-out" });
+          }
+          evaluateAlerts(true, mineRaised);
+        }
+      } catch (error) {
+        if (Date.now() - updated > snapshotTimeout) showConnection("Waiting for game export", updated ? "last values shown" : "");
+      } finally {
+        setTimeout(poll, 1200);
+      }
+    }
+
+    function setupDiagnostics() {
+      const byId = id => document.getElementById("diag-"+id);
+      const dialog = document.getElementById("diagnostics");
+      const launch = byId("launch"), run = byId("run"), copy = byId("copy");
+      const feedback = byId("feedback"), preview = byId("preview");
+      let generation=0;
+      launch.hidden=false;
+      async function refresh() {
+        const request=++generation;
+        run.disabled=copy.disabled=true;
+        preview.value=feedback.textContent=byId("meta").textContent="";
+        byId("counts").replaceChildren();
+        byId("issues").replaceChildren();
+        byId("state").textContent="Checking local export…";
+        try {
+          const response=await fetch("/api/diagnostics",{cache:"no-store",signal:AbortSignal.timeout(8000)});
+          if (!response.ok) throw Error();
+          const result=await response.json();
+          if (request!==generation) return;
+          byId("state").textContent=result.state;
+          byId("meta").textContent="Schema "+result.schema+" · Checked "+new Date(result.checked).toLocaleTimeString()+
+            " · Game build, mod and UE4SS versions unverified";
+          launch.toggleAttribute("data-warning",result.counts.failed>0);
+          launch.title=result.state;
+          for (const key of ["passed","skipped","failed"]) {
+            const box=document.createElement("div"), n=document.createElement("strong");
+            n.textContent=result.counts[key];
+            box.append(n,key);
+            byId("counts").append(box);
+          }
+          for (const issue of result.issues) {
+            const row=document.createElement("article"), detail=document.createElement("small");
+            detail.textContent="Expected "+issue.expected+" · Affects "+issue.impact;
+            row.append(issue.id+" · "+issue.status+(issue.count>1?" ×"+issue.count:""),detail);
+            byId("issues").append(row);
+          }
+          if (!result.issues.length) byId("issues").textContent=result.state==="Waiting for game" ?
+            "Load a game, then run diagnostics again." : "No problems detected in the available data.";
+          preview.value=result.report;
+          copy.disabled=false;
+        } catch {
+          if (request===generation) byId("state").textContent="Diagnostics unavailable. Check the local server and retry.";
+        } finally { if (request===generation) run.disabled=false; }
+      }
+      launch.onclick=()=>{ dialog.showModal(); refresh(); };
+      byId("close").onclick=()=>dialog.close();
+      dialog.onclose=()=>{ generation++; };
+      run.onclick=refresh;
+      copy.onclick=async ()=>{
+        try {
+          await navigator.clipboard.writeText(preview.value);
+          feedback.textContent="Report copied.";
+        } catch {
+          byId("details").open=true;
+          preview.focus();
+          preview.select();
+          feedback.textContent="Press Ctrl+C to copy the selected report.";
+        }
+      };
+    }
+
+    setTheme(preferences.theme === "light" ? "light" : "dark");
+    render();
+    if (liveMode) {
+      const manifest = document.createElement("link");
+      manifest.rel = "manifest";
+      manifest.href = "/manifest.webmanifest";
+      document.head.append(manifest);
+      const icon = document.createElement("link");
+      icon.rel = "icon";
+      icon.href = "/icon-192.png";
+      document.head.append(icon);
+      document.querySelector("#add-region").hidden = true;
+      stockMode.hidden = false;
+      stockMode.value = "total";
+      stockMode.addEventListener("change", () => {
+        stockPreference = stockMode.value;
+        renderLiveRegions();
+        evaluateAlerts(false);
+      });
+      const testSound = document.querySelector("#test-sound");
+      document.querySelector(".sound-tools").hidden = false;
+      function updateSound() {
+        sound.setAttribute("aria-pressed", soundEnabled);
+        sound.title = soundEnabled ? "Mute alerts" : "Unmute alerts";
+        sound.querySelector("path:last-child").setAttribute("d", soundEnabled
+          ? "M15 8q4 4 0 8M18 5q7 7 0 14" : "M15 9l6 6m0-6-6 6");
+      }
+      // Some browsers suspend Web Audio until a user gesture.
+      async function enableAudio() {
+        audio ??= new AudioContext();
+        if (audio.state !== "running") await audio.resume();
+      }
+      function unlockAudio() {
+        if (soundEnabled && audio?.state !== "running") enableAudio().catch(() => {});
+      }
+      updateSound();
+      unlockAudio();
+      document.addEventListener("click", unlockAudio);
+      document.addEventListener("keydown", unlockAudio);
+      sound.addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        if (!soundEnabled) stopRing();
+        updateSound();
+        savePreferences();
+      });
+      testSound.addEventListener("click", async () => {
+        try {
+          await enableAudio();
+          ring();
+        } catch {
+          alert("Could not play the test alert. Check your browser’s sound settings.");
+        }
+      });
+      setupDiagnostics();
+      showConnection("Connecting");
+      poll();
+    }
+  </script>
+</body>
+</html>
+
